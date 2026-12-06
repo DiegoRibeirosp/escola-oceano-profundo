@@ -10,7 +10,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Waves, Award, ShieldCheck, LogOut, Flame, Sparkles, User, Headphones, Menu, X } from "lucide-react";
+import { Waves, Award, ShieldCheck, LogOut, Flame, Sparkles, User, Headphones, Menu, X, House, CircleUserRound, Download, Check } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -108,6 +108,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { name: "theme-color", content: "#0A1B33" },
     ],
   }),
   shellComponent: RootShell,
@@ -138,9 +140,10 @@ function RootComponent() {
       <AuthProvider>
         <div className="min-h-screen bg-background text-foreground flex flex-col">
           <TopNav />
-          <main className="flex-1">
+          <main className="flex-1 pb-20 md:pb-0">
             <AppAccessGate />
           </main>
+          <AppExperience />
         </div>
         <Toaster richColors position="top-right" />
       </AuthProvider>
@@ -163,8 +166,72 @@ function AppAccessGate() {
   if (loading) {
     return <div className="mx-auto max-w-7xl px-4 py-16 text-center text-sm text-muted-foreground">Verificando acesso...</div>;
   }
-  if (isPublicPage || user) return <Outlet />;
+  if (isPublicPage || user) return <div key={pathname} className="app-page-transition"><Outlet /></div>;
   return <div className="mx-auto max-w-7xl px-4 py-16 text-center text-sm text-muted-foreground">Redirecionando para o login...</div>;
+}
+
+
+function AppExperience() {
+  const { user } = useAuth();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const [showSplash, setShowSplash] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<((() => Promise<void>) & { userChoice?: Promise<{ outcome: string }> }) | null>(null);
+  const [showInstall, setShowInstall] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (!sessionStorage.getItem("oceano-splash-seen")) {
+        sessionStorage.setItem("oceano-splash-seen", "1");
+        setShowSplash(true);
+        const timer = window.setTimeout(() => setShowSplash(false), 1500);
+        return () => window.clearTimeout(timer);
+      }
+    } catch { /* storage can be disabled; app still opens normally */ }
+  }, []);
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    const onInstall = (event: Event) => {
+      event.preventDefault();
+      const promptEvent = event as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+      setInstallPrompt(() => Object.assign(() => promptEvent.prompt(), { userChoice: promptEvent.userChoice }));
+      setShowInstall(true);
+    };
+    window.addEventListener("beforeinstallprompt", onInstall);
+    const dismissed = sessionStorage.getItem("oceano-install-dismissed") === "1";
+    if (!dismissed && /Android|iPhone|iPad/i.test(navigator.userAgent) && !window.matchMedia("(display-mode: standalone)").matches) {
+      window.setTimeout(() => setShowInstall(true), 2500);
+    }
+    return () => window.removeEventListener("beforeinstallprompt", onInstall);
+  }, []);
+
+  const isAppScreen = user && pathname !== "/auth" && pathname !== "/reset-password";
+  const dismissInstall = () => {
+    setShowInstall(false);
+    try { sessionStorage.setItem("oceano-install-dismissed", "1"); } catch { /* ignore */ }
+  };
+
+  return <>
+    {isAppScreen && <nav className="mobile-bottom-nav md:hidden" aria-label="Navegação do app">
+      <span className="mobile-nav-indicator" aria-hidden="true" />
+      <Link to="/" className={pathname === "/" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={pathname === "/" ? "page" : undefined}><House /><span>Início</span></Link>
+      <a href="/#podcasts" className="mobile-nav-item"><Headphones /><span>Podcasts</span></a>
+      <Link to="/conquistas" className={pathname === "/conquistas" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={pathname === "/conquistas" ? "page" : undefined}><Award /><span>Conquistas</span></Link>
+      <Link to="/perfil" className={pathname === "/perfil" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={pathname === "/perfil" ? "page" : undefined}><CircleUserRound /><span>Perfil</span></Link>
+    </nav>}
+    {showInstall && <div className="install-app-banner" role="status">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-gold-reward"><Download className="h-5 w-5" /></span>
+      <span className="min-w-0 flex-1"><strong className="block text-sm text-foreground">Instalar app na tela inicial</strong><span className="text-xs text-muted-foreground">Acesse seus estudos com mais facilidade.</span></span>
+      {installPrompt && <button type="button" onClick={async () => { await installPrompt(); dismissInstall(); }} className="rounded-full bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Instalar</button>}
+      <button type="button" onClick={dismissInstall} className="rounded-full p-2 text-muted-foreground" aria-label="Fechar aviso"><X className="h-4 w-4" /></button>
+    </div>}
+    {showSplash && <div className="ocean-splash" aria-label="Escola Oceano Profundo de Deus" role="status">
+      <div className="splash-bubbles" aria-hidden="true">{[0,1,2,3,4,5,6,7].map((n) => <i key={n} style={{ "--bubble-index": n } as React.CSSProperties} />)}</div>
+      <img src="/logo-escola.svg" alt="" className="splash-logo" />
+      <p className="mt-5 font-display text-lg font-semibold text-foreground">Escola Oceano Profundo</p>
+      <span className="mt-1 text-[10px] uppercase tracking-[0.28em] text-gold-reward">de Deus</span>
+    </div>}
+  </>;
 }
 
 function TopNav() {
