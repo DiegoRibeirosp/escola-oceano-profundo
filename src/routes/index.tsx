@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen } from "lucide-react";
+import { useState } from "react";
+import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp, getYouTubeThumbnail } from "@/lib/youtube";
@@ -28,6 +29,8 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { user } = useAuth();
+  const [searchText, setSearchText] = useState("");
+  const [contentFilter, setContentFilter] = useState<"all" | "studies" | "podcasts">("all");
 
   const { data: catalog, isLoading } = useQuery({
     queryKey: ["catalog"],
@@ -71,16 +74,39 @@ function Index() {
       progress: p,
       lesson: lessonsList.find((l) => l.id === p.lesson_id),
     }))
-    .filter((item): item is { progress: NonNullable<typeof item.progress>; lesson: NonNullable<typeof item.lesson> } => Boolean(item.lesson));
+    .filter((item): item is { progress: NonNullable<typeof item.progress>; lesson: NonNullable<typeof item.lesson> } => Boolean(item.lesson) && !podcastLessons.some((podcast) => podcast.id === item.lesson!.id));
+
+  const normalizedSearch = searchText.trim().toLocaleLowerCase("pt-BR");
+  const visibleCourseSeries = courseSeriesList.filter((series) => {
+    const seriesLessons = lessonsList.filter((lesson) => lesson.series_id === series.id);
+    const searchable = [series.title, series.subtitle, series.description, ...seriesLessons.flatMap((lesson) => [lesson.title, lesson.description, lesson.bible_verse_ref])].join(" ").toLocaleLowerCase("pt-BR");
+    return !normalizedSearch || searchable.includes(normalizedSearch);
+  });
+  const visiblePodcastLessons = podcastLessons.filter((podcast) =>
+    !normalizedSearch || `${podcast.title} ${podcast.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
+  );
+  const visibleContinueWatching = continueWatching.filter(({ lesson }) =>
+    !normalizedSearch || `${lesson.title} ${lesson.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
+  );
 
   return (
     <div className="pb-20">
       {/* Full-bleed animated deep-ocean hero */}
-      <section className="relative overflow-hidden border-b border-border/50 bg-gradient-to-b from-ocean-deep via-background to-background">
+      <section className="relative min-h-[28rem] overflow-hidden border-b border-border/50 bg-gradient-to-b from-ocean-deep via-background to-background sm:min-h-[34rem]">
+        {featuredFirstLesson && (
+          <img
+            src={getYouTubeThumbnail(featuredFirstLesson.youtube_id)}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-25 blur-[1px]"
+          />
+        )}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ocean-deep via-ocean-deep/85 to-ocean-deep/35" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-transparent to-ocean-deep/30" />
         <div className="pointer-events-none absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-primary/20 blur-3xl ocean-float" />
         <div className="pointer-events-none absolute -bottom-24 right-1/4 h-80 w-80 rounded-full bg-ocean-glow/15 blur-3xl ocean-pulse" />
 
-        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
+        <div className="relative mx-auto flex min-h-[28rem] max-w-7xl flex-col justify-center px-4 py-14 sm:min-h-[34rem] sm:px-6 sm:py-20">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-glow">
             Escola Oceano Profundo de Deus
           </p>
@@ -108,19 +134,63 @@ function Index() {
               </Link>
             </Button>
           </div>
+          <div className="mt-8 flex flex-wrap gap-2 text-xs text-foreground/85">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><BookOpen className="h-3.5 w-3.5 text-ocean-glow" /> {courseSeriesList.length} séries de estudo</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><Headphones className="h-3.5 w-3.5 text-ocean-glow" /> {podcastLessons.length} podcasts</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><Sparkles className="h-3.5 w-3.5 text-gold-reward" /> Aprenda no seu ritmo</span>
+          </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-12 px-4 pt-10 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-12 px-4 pt-7 sm:px-6">
+        <section aria-label="Buscar conteúdo" className="sticky top-16 z-30 -mx-4 border-y border-border/60 bg-background/90 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:max-w-md">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                placeholder="Buscar séries, aulas ou podcasts..."
+                aria-label="Buscar séries, aulas ou podcasts"
+                className="h-11 w-full rounded-xl border border-border bg-card/80 pl-10 pr-10 text-sm text-foreground outline-none transition focus:border-ocean-glow/70 focus:ring-2 focus:ring-ocean-glow/20 placeholder:text-muted-foreground"
+              />
+              {searchText && (
+                <button type="button" onClick={() => setSearchText("")} aria-label="Limpar busca" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition hover:bg-secondary hover:text-foreground">
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <div className="flex gap-2 overflow-x-auto" aria-label="Filtrar conteúdo">
+              {([
+                ["all", "Tudo"],
+                ["studies", "Estudos"],
+                ["podcasts", "Podcasts"],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={contentFilter === key}
+                  onClick={() => setContentFilter(key)}
+                  className={contentFilter === key
+                    ? "shrink-0 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-md shadow-primary/20 transition"
+                    : "shrink-0 rounded-full border border-border bg-card/60 px-4 py-2 text-xs font-medium text-muted-foreground transition hover:border-ocean-glow/40 hover:text-foreground"}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
         {/* Continuar Assistindo */}
-        {continueWatching.length > 0 && (
+        {contentFilter !== "podcasts" && visibleContinueWatching.length > 0 && (
           <section>
             <h2 className="mb-4 flex items-center gap-2 text-xl font-bold text-foreground sm:text-2xl">
               <Clock className="h-5 w-5 text-ocean-glow" />
               Continuar assistindo
             </h2>
             <div className="flex gap-4 overflow-x-auto pb-3">
-              {continueWatching.map(({ lesson, progress }) => {
+              {visibleContinueWatching.map(({ lesson, progress }) => {
                 const pct = Math.min(
                   100,
                   Math.round((progress.watched_seconds / Math.max(1, progress.duration_seconds || lesson.duration_seconds)) * 100),
@@ -158,14 +228,14 @@ function Index() {
         )}
 
         {/* Séries / Temporadas */}
-        {isLoading ? (
+        {contentFilter !== "podcasts" && (isLoading ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((n) => (
               <div key={n} className="h-56 animate-pulse rounded-xl bg-card/70" />
             ))}
           </div>
         ) : (
-          courseSeriesList.map((series) => {
+          visibleCourseSeries.map((series) => {
             const seriesLessons = lessonsList.filter((l) => l.series_id === series.id);
             const completedCount = seriesLessons.filter((l) => progressMap.get(l.id)?.completed).length;
             const isSeriesComplete = seriesLessons.length > 0 && completedCount === seriesLessons.length;
@@ -251,8 +321,8 @@ function Index() {
               </section>
             );
           })
-        )}
-        <section id="podcasts" className="scroll-mt-24">
+        ))}
+        {contentFilter !== "studies" && <section id="podcasts" className="scroll-mt-24">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Ouça dentro do app</p>
@@ -270,19 +340,19 @@ function Index() {
               {podcastLessons.length} {podcastLessons.length === 1 ? "episódio" : "episódios"}
             </span>
           </div>
-          {podcastLessons.length === 0 ? (
+          {(normalizedSearch ? visiblePodcastLessons.length : podcastLessons.length) === 0 ? (
             <div className="rounded-2xl border border-dashed border-ocean-glow/30 bg-gradient-to-br from-primary/10 via-card to-card p-8 text-center sm:p-10">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-ocean-glow">
                 <Play className="h-6 w-6" />
               </div>
-              <h3 className="mt-4 text-lg font-semibold text-foreground">Seu espaço de podcasts está pronto</h3>
+              <h3 className="mt-4 text-lg font-semibold text-foreground">{normalizedSearch ? "Nenhum podcast encontrado" : "Seu espaço de podcasts está pronto"}</h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                O administrador pode adicionar um link do YouTube no painel. A capa do episódio aparece automaticamente.
+                {normalizedSearch ? "Tente outro termo de busca." : "O administrador pode adicionar um link do YouTube no painel. A capa do episódio aparece automaticamente."}
               </p>
             </div>
           ) : (
             <div className="flex gap-4 overflow-x-auto pb-4">
-              {podcastLessons.map((podcast) => (
+              {visiblePodcastLessons.map((podcast) => (
                 <Link
                   key={podcast.id}
                   to="/aula/$lessonId"
@@ -316,7 +386,10 @@ function Index() {
               ))}
             </div>
           )}
-        </section>
+        </section>}
+        {normalizedSearch && ((contentFilter === "all" && visibleCourseSeries.length === 0 && visiblePodcastLessons.length === 0) || (contentFilter === "studies" && visibleCourseSeries.length === 0) || (contentFilter === "podcasts" && visiblePodcastLessons.length === 0)) && (
+          <p className="rounded-2xl border border-dashed border-border bg-card/40 p-8 text-center text-sm text-muted-foreground">Não encontramos conteúdo com “{searchText}”. Tente outra busca.</p>
+        )}
       </div>
     </div>
   );
