@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, FileDown, UserRound, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown } from "lucide-react";
+import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, FileDown, UserRound, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp, getYouTubeThumbnail } from "@/lib/youtube";
@@ -148,6 +148,7 @@ function Index() {
     .filter((item): item is { progress: NonNullable<typeof item.progress>; lesson: NonNullable<typeof item.lesson> } => Boolean(item.lesson));
   const continueWatching = resumableItems.filter(({ lesson }) => !podcastLessons.some((podcast) => podcast.id === lesson.id));
   const continueListening = resumableItems.filter(({ lesson }) => podcastLessons.some((podcast) => podcast.id === lesson.id));
+  const resumeLesson = resumableItems[0]?.lesson;
 
   const normalizedSearch = searchText.trim().toLocaleLowerCase("pt-BR");
   const visibleCourseSeries = courseSeriesList.filter((series) => {
@@ -155,6 +156,12 @@ function Index() {
     const searchable = [series.title, series.subtitle, series.description, ...seriesLessons.flatMap((lesson) => [lesson.title, lesson.description, lesson.bible_verse_ref])].join(" ").toLocaleLowerCase("pt-BR");
     return !normalizedSearch || searchable.includes(normalizedSearch);
   });
+  const featuredCatalogSeries = visibleCourseSeries.filter((series) => series.is_featured).length > 0
+    ? visibleCourseSeries.filter((series) => series.is_featured)
+    : visibleCourseSeries.slice(0, 3);
+  const recentlyAddedSeries = [...visibleCourseSeries]
+    .sort((a, b) => Date.parse(b.created_at || "") - Date.parse(a.created_at || ""))
+    .slice(0, 6);
   const isEmptyCatalog = !isLoading && !normalizedSearch && courseSeriesList.length === 0 && podcastLessons.length === 0 && liveLessons.length === 0;
   const visiblePodcastLessons = podcastLessons.filter((podcast) =>
     !normalizedSearch || `${podcast.title} ${podcast.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
@@ -165,6 +172,50 @@ function Index() {
   const visibleContinueListening = continueListening.filter(({ lesson }) =>
     !normalizedSearch || `${lesson.title} ${lesson.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
   );
+
+  const renderSeriesShelf = (title: string, items: typeof visibleCourseSeries) => {
+    if (items.length === 0) return null;
+    return (
+      <section aria-label={title}>
+        <h2 className="mb-4 text-xl font-bold text-foreground sm:text-2xl">{title}</h2>
+        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3">
+          {items.map((series) => {
+            const firstLesson = lessonsList.find((lesson) => lesson.series_id === series.id);
+            const coverUrl = series.cover_url || (firstLesson ? getYouTubeThumbnail(firstLesson.youtube_id) : "");
+            const seriesLessons = lessonsList.filter((lesson) => lesson.series_id === series.id);
+            const completedCount = seriesLessons.filter((lesson) => progressMap.get(lesson.id)?.completed).length;
+            const pct = seriesLessons.length > 0 ? Math.round((completedCount / seriesLessons.length) * 100) : 0;
+            const card = (
+              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/15 ocean-card-hover">
+                <div className="relative aspect-video overflow-hidden bg-gradient-to-br from-secondary via-ocean-deep to-background">
+                  {coverUrl ? (
+                    <img src={coverUrl} alt={`Capa da série ${series.title}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-ocean-glow"><BookOpen className="h-10 w-10 opacity-80" /></div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-ocean-deep/90 via-transparent to-transparent" />
+                  <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-ocean-deep/75 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold-reward">Série</span>
+                </div>
+                <div className="p-3.5">
+                  <h3 className="line-clamp-1 font-semibold text-foreground group-hover:text-ocean-glow">{series.title}</h3>
+                  <p className="mt-1 line-clamp-2 min-h-9 text-xs leading-relaxed text-muted-foreground">{series.description || series.subtitle || "Estudo bíblico em vídeo."}</p>
+                  <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground"><span>{completedCount}/{seriesLessons.length} aulas</span><span>{pct}%</span></div>
+                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-secondary/80" role="progressbar" aria-label={`Progresso de ${series.title}`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full bg-gold-reward transition-[width] duration-300" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              </div>
+            );
+            return firstLesson ? (
+              <Link key={series.id} to="/aula/$lessonId" params={{ lessonId: firstLesson.id }} className="group w-[min(82vw,18rem)] shrink-0 snap-start rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-glow">{card}</Link>
+            ) : (
+              <a key={series.id} href={`#serie-${series.id}`} className="group w-[min(82vw,18rem)] shrink-0 snap-start rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-glow">{card}</a>
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
 
   return (
     <div className="pb-20">
@@ -198,12 +249,34 @@ function Index() {
           </p>
 
           <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-            <Button asChild size="lg" className="min-h-12 w-full justify-center gap-2 bg-primary px-6 text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-250 hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto">
-              <Link to="/auth" search={{ mode: "signup" }}>
-                <Play className="h-5 w-5 fill-current" />
-                Começar a estudar grátis
-              </Link>
-            </Button>
+            {user ? (
+              resumeLesson ? (
+                <Button asChild size="lg" className="min-h-12 w-full justify-center gap-2 bg-primary px-6 text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-250 hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto">
+                  <Link to="/aula/$lessonId" params={{ lessonId: resumeLesson.id }}>
+                    <Play className="h-5 w-5 fill-current" />
+                    Continuar de onde parei
+                  </Link>
+                </Button>
+              ) : featuredFirstLesson ? (
+                <Button asChild size="lg" className="min-h-12 w-full justify-center gap-2 bg-primary px-6 text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-250 hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto">
+                  <Link to="/aula/$lessonId" params={{ lessonId: featuredFirstLesson.id }}>
+                    <Play className="h-5 w-5 fill-current" />
+                    Começar a estudar
+                  </Link>
+                </Button>
+              ) : (
+                <a href="#catalogo" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-6 font-semibold text-primary-foreground sm:w-auto">
+                  <BookOpen className="h-5 w-5" /> Ver catálogo
+                </a>
+              )
+            ) : (
+              <Button asChild size="lg" className="min-h-12 w-full justify-center gap-2 bg-primary px-6 text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-250 hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto">
+                <Link to="/auth" search={{ mode: "signup" }}>
+                  <Play className="h-5 w-5 fill-current" />
+                  Começar a estudar grátis
+                </Link>
+              </Button>
+            )}
             <a href="#como-funciona" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-ocean-glow/50 bg-ocean-deep/40 px-6 text-base font-medium text-foreground transition-all duration-250 hover:border-ocean-glow hover:bg-ocean-glow/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto">
               Ver como funciona
             </a>
@@ -329,6 +402,8 @@ function Index() {
             </Button>
           </section>
         )}
+        {contentFilter !== "podcasts" && renderSeriesShelf("Em destaque", featuredCatalogSeries)}
+        {contentFilter !== "podcasts" && renderSeriesShelf("Recém-adicionadas", recentlyAddedSeries)}
         {!isEmptyCatalog && contentFilter !== "podcasts" && liveLessons.length > 0 && (
           <section aria-label="Transmissões ao vivo" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
             <div className="mb-4 flex items-center gap-3">
@@ -465,9 +540,10 @@ function Index() {
             const seriesLessons = lessonsList.filter((l) => l.series_id === series.id);
             const completedCount = seriesLessons.filter((l) => progressMap.get(l.id)?.completed).length;
             const isSeriesComplete = seriesLessons.length > 0 && completedCount === seriesLessons.length;
+            const seriesProgress = seriesLessons.length > 0 ? Math.round((completedCount / seriesLessons.length) * 100) : 0;
 
             return (
-              <section key={series.id}>
+              <section key={series.id} id={`serie-${series.id}`}>
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wider text-ocean-glow">
@@ -488,6 +564,25 @@ function Index() {
                         Certificado liberado
                       </Link>
                     )}
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(`Confira a série ${series.title} na Escola Oceano Profundo de Deus: ${PUBLIC_SITE_URL}/#serie-${series.id}`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Compartilhar a série ${series.title} no WhatsApp`}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-emerald-500/35 px-3 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Share2 aria-hidden="true" className="h-3.5 w-3.5" />
+                      WhatsApp
+                    </a>
+                  </div>
+                </div>
+
+                <div className="mb-4">
+                  <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
+                    <span>Progresso da série</span><span>{seriesProgress}%</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary/80" role="progressbar" aria-label={`Progresso de ${series.title}`} aria-valuenow={seriesProgress} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full bg-gold-reward transition-[width] duration-300" style={{ width: `${seriesProgress}%` }} />
                   </div>
                 </div>
 
