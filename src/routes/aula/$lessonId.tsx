@@ -89,7 +89,7 @@ function LessonPage() {
   const currentSecRef = useRef(0);
   const [noteText, setNoteText] = useState("");
   const [noteCategory, setNoteCategory] = useState<StudyNoteCategory>("Ponto principal");
-  const [savingNote, setSavingNote] = useState(false);
+  const [savingNote, setSavingNote] = useState(false);\n  const [noteSaved, setNoteSaved] = useState(false);
   const [studySummary, setStudySummary] = useState<ReturnType<typeof buildStudySummary> | null>(null);
   const [chatDomain, setChatDomain] = useState("");
   const [rewardBanner, setRewardBanner] = useState<string | null>(null);
@@ -289,7 +289,7 @@ function LessonPage() {
     await queryClient.invalidateQueries({ queryKey: ["progress", user.id] });
   }, [user, lessonData, progress?.completed, currentSec, profile, refreshProfile, queryClient, lessonId]);
 
-  const triggerCompleteLesson = useCallback(() => {
+  useEffect(() => {\n    if (rewardBanner?.includes("Medalha")) navigator.vibrate?.(80);\n  }, [rewardBanner]);\n\n  const triggerCompleteLesson = useCallback(() => {
     if (completionInFlightRef.current) return;
     completionInFlightRef.current = true;
     void completeLesson()
@@ -350,9 +350,7 @@ function LessonPage() {
         content: `[${noteCategory}] ${noteText.trim()}`,
       });
       if (error) throw error;
-      setNoteText("");
-      setStudySummary(null);
-      toast.success(`Anotação salva em ${formatTimestamp(sec)}`);
+      setNoteText("");\n      setStudySummary(null);\n      setNoteSaved(true);\n      window.setTimeout(() => setNoteSaved(false), 1600);\n      toast.success(`Anotação salva em ${formatTimestamp(sec)}`);
       await queryClient.invalidateQueries({ queryKey: ["lesson-notes", user.id, lessonId] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao salvar anotação.");
@@ -394,10 +392,7 @@ function LessonPage() {
       </Link>
 
       {rewardBanner && (
-        <div className="mb-5 flex items-center gap-3 rounded-2xl border border-gold-reward/50 bg-gold-reward/15 p-4 text-gold-reward reward-pop">
-          <Trophy className="h-6 w-6 shrink-0" />
-          <p className="text-sm font-semibold">{rewardBanner}</p>
-        </div>
+        <div className={rewardBanner.includes("Medalha") ? "medal-celebration relative mb-5 flex items-center gap-3 overflow-hidden rounded-2xl border border-gold-reward/50 bg-gold-reward/15 p-4 text-gold-reward reward-pop" : "relative mb-5 flex items-center gap-3 overflow-hidden rounded-2xl border border-gold-reward/50 bg-gold-reward/15 p-4 text-gold-reward reward-pop"}>\n          {rewardBanner.includes("Medalha") && <span className="celebration-particles" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ "--confetti-index": i, "--confetti-x": ((i % 2 ? 1 : -1) * (16 + i * 5)) + "px", "--confetti-color": ["#D4A857", "#68C7C8", "#F2F6FA"][i % 3] } as React.CSSProperties} />)}</span>}\n          <Trophy className={rewardBanner.includes("Medalha") ? "celebration-medal relative z-10 h-8 w-8 shrink-0" : "relative z-10 h-6 w-6 shrink-0"} />\n          <p className="relative z-10 text-sm font-semibold">{rewardBanner}</p>\n        </div>
       )}
 
       <div className="grid gap-8 lg:grid-cols-3">
@@ -571,9 +566,7 @@ function LessonPage() {
               className="text-base sm:text-sm"
               disabled={!user}
             />
-            <Button type="submit" disabled={!user || savingNote || !noteText.trim()} className="w-full gap-1.5">
-              <Plus className="h-4 w-4" />
-              Salvar anotação em {formatTimestamp(currentSec)}
+            <Button type="submit" disabled={!user || savingNote || !noteText.trim()} className="ripple-button w-full gap-1.5">\n              {noteSaved ? <CheckCircle2 className="h-4 w-4 text-gold-reward reward-pop" /> : <Plus className="h-4 w-4" />}\n              {noteSaved ? "Anotação salva" : "Salvar anotação em " + formatTimestamp(currentSec)}
             </Button>
           </form>
 
