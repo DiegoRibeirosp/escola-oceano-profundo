@@ -110,6 +110,7 @@ function Index() {
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ocean-deep via-ocean-deep/85 to-ocean-deep/35" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-transparent to-ocean-deep/30" />
+        <div aria-hidden="true" className="ocean-light-shaft pointer-events-none absolute -inset-x-1/4 -inset-y-1/2" />
         <div className="pointer-events-none absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-primary/20 blur-3xl ocean-float" />
         <div className="pointer-events-none absolute -bottom-24 right-1/4 h-80 w-80 rounded-full bg-ocean-glow/15 blur-3xl ocean-pulse" />
 
@@ -118,28 +119,24 @@ function Index() {
             Escola Oceano Profundo de Deus
           </p>
           <h1 className="mt-3 max-w-3xl text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
-            {featuredSeries ? featuredSeries.title : "Mergulhe na Palavra"}
+            Mergulhe na Palavra
           </h1>
           <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
-            {featuredSeries?.description ||
-              "Estude as Escrituras em séries organizadas, salve anotações no minuto exato da aula e conquiste medalhas e certificados."}
+            Estude a Bíblia em séries, acompanhe seu progresso e continue de onde parou.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
             {featuredFirstLesson ? (
-              <Button asChild size="lg" className="min-h-11 w-full justify-center gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/30 hover:bg-primary/90 sm:w-auto">
+              <Button asChild size="lg" className="min-h-12 w-full justify-center gap-2 bg-primary px-6 text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-250 hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto">
                 <Link to="/aula/$lessonId" params={{ lessonId: featuredFirstLesson.id }}>
                   <Play className="h-5 w-5 fill-current" />
-                  Assistir Agora
+                  Começar a estudar grátis
                 </Link>
               </Button>
             ) : null}
-            <Button asChild size="lg" variant="secondary" className="min-h-11 w-full justify-center gap-2 sm:w-auto">
-              <Link to="/conquistas">
-                <Award className="h-5 w-5 text-gold-reward" />
-                Minhas Medalhas e Certificados
-              </Link>
-            </Button>
+            <a href="#como-funciona" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-ocean-glow/50 bg-ocean-deep/40 px-6 text-base font-medium text-foreground transition-all duration-250 hover:border-ocean-glow hover:bg-ocean-glow/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto">
+              Ver como funciona
+            </a>
           </div>
           <div className="mt-8 flex flex-wrap gap-2 text-xs text-foreground/85">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><BookOpen className="h-3.5 w-3.5 text-ocean-glow" /> {courseSeriesList.length} séries de estudo</span>
@@ -149,7 +146,21 @@ function Index() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-12 px-4 pt-7 sm:px-6">
+      <section id="como-funciona" className="mx-auto grid max-w-7xl scroll-mt-24 gap-4 px-4 py-10 sm:grid-cols-3 sm:px-6 sm:py-14">
+        {[
+          { icon: BookOpen, title: "Escolha uma série", text: "Encontre estudos bíblicos organizados por tema e temporada." },
+          { icon: Play, title: "Assista no seu ritmo", text: "Continue de onde parou e acompanhe seu avanço em cada aula." },
+          { icon: Sparkles, title: "Guarde o que aprendeu", text: "Faça anotações, marque versículos e celebre suas conquistas." },
+        ].map(({ icon: Icon, title, text }) => (
+          <article key={title} className="rounded-2xl border border-border/70 bg-gradient-to-b from-secondary/55 to-card/70 p-5 sm:p-6">
+            <Icon aria-hidden="true" className="h-6 w-6 text-gold-reward" />
+            <h2 className="mt-4 text-lg font-semibold text-foreground">{title}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+          </article>
+        ))}
+      </section>
+
+      <div className="mx-auto max-w-7xl space-y-14 px-4 pt-7 sm:px-6">
         <section aria-label="Buscar conteúdo" className="sticky top-16 z-30 -mx-4 border-y border-border/60 bg-background/90 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
           <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full sm:max-w-md">
@@ -269,7 +280,7 @@ function Index() {
               </div>
               <span className="text-xs text-muted-foreground">{visibleContinueListening.length} em andamento</span>
             </div>
-            <div className="flex gap-4 overflow-x-auto pb-3">
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3">
               {visibleContinueListening.map(({ lesson, progress }) => {
                 const duration = Math.max(1, progress.duration_seconds || lesson.duration_seconds);
                 const pct = Math.min(100, Math.round((progress.watched_seconds / duration) * 100));
@@ -360,12 +371,13 @@ function Index() {
                     {seriesLessons.map((lesson) => {
                       const prog = progressMap.get(lesson.id);
                       const isDone = Boolean(prog?.completed);
+                      const cardProgress = isDone ? 100 : Math.min(100, Math.round(((prog?.watched_seconds ?? 0) / Math.max(1, lesson.duration_seconds)) * 100));
                       return (
                         <Link
                           key={lesson.id}
                           to="/aula/$lessonId"
                           params={{ lessonId: lesson.id }}
-                          className="group relative w-72 shrink-0 overflow-hidden rounded-xl border border-border bg-card ocean-card-hover"
+                          className="group relative w-[min(82vw,18rem)] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/15 ocean-card-hover"
                         >
                           <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                             <img
@@ -387,6 +399,7 @@ function Index() {
                               {formatTimestamp(lesson.duration_seconds)}
                             </span>
                           </div>
+                          <div className="h-1 w-full bg-secondary/80" role="progressbar" aria-label={`Progresso da aula`} aria-valuenow={cardProgress} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-gold-reward transition-[width] duration-300" style={{ width: `${cardProgress}%` }} /></div>
                           <div className="p-3.5">
                             <h3 className="line-clamp-1 text-sm font-semibold text-foreground group-hover:text-ocean-glow transition-colors">
                               {lesson.title}
