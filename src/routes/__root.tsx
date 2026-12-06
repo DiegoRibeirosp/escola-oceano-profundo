@@ -9,9 +9,13 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { Waves, Award, ShieldCheck, LogOut, Flame, Sparkles, User } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
 
 function NotFoundComponent() {
   return (
@@ -75,22 +79,29 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Escola Oceano Profundo de Deus" },
+      {
+        name: "description",
+        content: "Estudo bíblico em vídeo com séries, anotações com minuto da aula, medalhas e certificados.",
+      },
+      { property: "og:title", content: "Escola Oceano Profundo de Deus" },
+      {
+        property: "og:description",
+        content: "Estudo bíblico em vídeo com séries, anotações com minuto da aula, medalhas e certificados.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -123,8 +134,93 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <AuthProvider>
+        <div className="min-h-screen bg-background text-foreground flex flex-col">
+          <TopNav />
+          <main className="flex-1">
+            <Outlet />
+          </main>
+        </div>
+        <Toaster richColors position="top-right" />
+      </AuthProvider>
     </QueryClientProvider>
+  );
+}
+
+function TopNav() {
+  const { user, profile, isAdmin, signOut } = useAuth();
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-ocean-deep/85 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Link to="/" className="flex items-center gap-2.5 group">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/20 text-ocean-glow ring-1 ring-ocean-glow/40 transition-transform duration-300 group-hover:scale-110">
+            <Waves className="h-5 w-5" />
+          </span>
+          <div className="leading-tight">
+            <span className="block font-display text-sm sm:text-base font-bold tracking-tight text-foreground">
+              Escola Oceano Profundo
+            </span>
+            <span className="hidden sm:block text-[11px] uppercase tracking-[0.18em] text-ocean-glow/85">
+              de Deus
+            </span>
+          </div>
+        </Link>
+
+        <nav className="flex items-center gap-1 sm:gap-2">
+          <Link
+            to="/"
+            className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"
+          >
+            Catálogo
+          </Link>
+          <Link
+            to="/conquistas"
+            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"
+          >
+            <Award className="h-4 w-4" />
+            <span className="hidden sm:inline">Conquistas</span>
+          </Link>
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span className="hidden sm:inline">Admin</span>
+            </Link>
+          )}
+        </nav>
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          {user && profile ? (
+            <>
+              <div className="hidden md:flex items-center gap-3 rounded-full bg-secondary/70 px-3 py-1 text-xs font-medium ring-1 ring-border">
+                <span className="flex items-center gap-1 text-gold-reward" title="Sequência de dias">
+                  <Flame className="h-3.5 w-3.5 animate-pulse" />
+                  {profile.current_streak}d
+                </span>
+                <span className="flex items-center gap-1 text-ocean-glow" title="Pontos de estudo">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {profile.total_xp} XP
+                </span>
+              </div>
+              <span className="hidden lg:flex items-center gap-1.5 text-xs text-muted-foreground">
+                <User className="h-3.5 w-3.5" />
+                {profile.full_name || user.email}
+              </span>
+              <Button variant="ghost" size="sm" onClick={signOut} className="gap-1.5 text-muted-foreground hover:text-foreground">
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Sair</span>
+              </Button>
+            </>
+          ) : (
+            <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
+              <Link to="/auth">Entrar</Link>
+            </Button>
+          )}
+        </div>
+      </div>
+    </header>
   );
 }

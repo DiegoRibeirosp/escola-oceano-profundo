@@ -1,0 +1,189 @@
+import { useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Waves, Mail, Lock, User } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export const Route = createFileRoute("/auth")({
+  head: () => ({
+    meta: [
+      { title: "Entrar — Escola Oceano Profundo de Deus" },
+      { name: "description", content: "Acesse sua conta de aluno ou administrador na Escola Oceano Profundo de Deus." },
+      { property: "og:title", content: "Entrar — Escola Oceano Profundo de Deus" },
+      { property: "og:description", content: "Acesse sua conta de aluno ou administrador." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: AuthPage,
+});
+
+function AuthPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmMessage, setConfirmMessage] = useState<string | null>(null);
+
+  if (user) {
+    void navigate({ to: "/", replace: true });
+    return null;
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setConfirmMessage(null);
+    setSubmitting(true);
+    try {
+      if (mode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+        toast.success("Bem-vindo de volta à Escola Oceano Profundo!");
+        await navigate({ to: "/", replace: true });
+      } else if (mode === "signup") {
+        if (!fullName.trim()) {
+          toast.error("Informe seu nome completo para o certificado.");
+          return;
+        }
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: { full_name: fullName.trim() },
+          },
+        });
+        if (error) throw error;
+        if (data.session) {
+          toast.success("Conta criada com sucesso!");
+          await navigate({ to: "/", replace: true });
+        } else {
+          setConfirmMessage("Enviamos um link de confirmação para o seu e-mail. Confirme para entrar.");
+        }
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        setConfirmMessage("Enviamos um link de redefinição de senha para o seu e-mail.");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Não foi possível concluir.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="relative flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
+      <div className="pointer-events-none absolute top-16 left-1/3 h-72 w-72 rounded-full bg-primary/20 blur-3xl ocean-float" />
+      <div className="relative w-full max-w-md rounded-2xl border border-border bg-card/90 p-6 sm:p-8 shadow-2xl backdrop-blur-xl">
+        <div className="mb-6 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/20 text-ocean-glow ring-1 ring-ocean-glow/40">
+            <Waves className="h-6 w-6" />
+          </span>
+          <h1 className="mt-4 text-2xl font-bold text-foreground">
+            {mode === "login" ? "Entrar na Escola" : mode === "signup" ? "Criar conta de Aluno" : "Recuperar senha"}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Salve suas anotações, acompanhe sua sequência e emita certificados.
+          </p>
+        </div>
+
+        {confirmMessage && (
+          <div className="mb-5 rounded-xl border border-ocean-glow/40 bg-primary/15 p-3.5 text-sm text-ocean-glow">
+            {confirmMessage}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === "signup" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="fullName">Nome completo (aparece no certificado)</Label>
+              <div className="relative">
+                <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="fullName"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Seu nome completo"
+                  className="pl-9"
+                  required
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <Label htmlFor="email">E-mail</Label>
+            <div className="relative">
+              <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="voce@exemplo.com"
+                className="pl-9"
+                required
+              />
+            </div>
+          </div>
+
+          {mode !== "forgot" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="password">Senha</Label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Mínimo 6 caracteres"
+                  minLength={6}
+                  className="pl-9"
+                  required
+                />
+              </div>
+            </div>
+          )}
+
+          <Button type="submit" disabled={submitting} className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
+            {submitting
+              ? "Aguarde..."
+              : mode === "login"
+                ? "Entrar"
+                : mode === "signup"
+                  ? "Criar conta"
+                  : "Enviar link de recuperação"}
+          </Button>
+        </form>
+
+        <div className="mt-5 flex flex-col gap-2 text-center text-sm text-muted-foreground">
+          {mode === "login" ? (
+            <>
+              <button type="button" onClick={() => setMode("signup")} className="text-ocean-glow hover:underline">
+                Não tem conta? Cadastre-se como aluno
+              </button>
+              <button type="button" onClick={() => setMode("forgot")} className="hover:text-foreground">
+                Esqueci minha senha
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setMode("login")} className="text-ocean-glow hover:underline">
+              Já tem conta? Entrar agora
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

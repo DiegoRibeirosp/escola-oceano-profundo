@@ -1,0 +1,411 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  FileDown,
+  Plus,
+  Sparkles,
+  Trash2,
+  Trophy,
+} from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { formatTimestamp } from "@/lib/youtube";
+import { exportNotesPdf } from "@/lib/pdf";
+import { YouTubeStudyPlayer, type YouTubePlayerHandle } from "@/components/YouTubeStudyPlayer";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+
+export const Route = createFileRoute("/aula/$lessonId")({
+  head: () => ({
+    meta: [
+      { title: "Sala de Estudo — Escola Oceano Profundo de Deus" },
+      { name: "description", content: "Assista à aula bíblica, faça anotações com minuto do vídeo e exporte em PDF." },
+      { property: "og:title", content: "Sala de Estudo — Escola Oceano Profundo de Deus" },
+      { property: "og:description", content: "Assista à aula bíblica e salve anotações com minuto exato." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: LessonPage,
+});
+
+function LessonPage() {
+  const { lessonId } = Route.useParams();
+  const { user, profile, refreshProfile } = useAuth();
+  const queryClient = useQueryClient();
+  const playerRef = useRef<YouTubePlayerHandle | null>(null);
+  const lastSavedSecRef = useRef(0);
+
+  const [currentSec, setCurrentSec] = useState(0);
+  const [noteText, setNoteText] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
+  const [rewardBanner, setRewardBanner] = useState<string | null>(null);
+
+  const { data: lessonData, isLoading } = useQuery({
+    queryKey: ["lesson", lessonId],
+    queryFn: async () => {
+      const { data: lesson } = await supabase.from("lessons").select("*").eq("id", lessonId).maybeSingle();
+      if (!lesson) return null;
+      const [{ data: series }, { data: siblings }] = await Promise.all([
+        supabase.from("series").select("*").eq("id", lesson.series_id).maybeSingle(),
+        supabase.from("lessons").select("*").eq("series_id", lesson.series_id).order("sort_order", { ascending: true }),
+      ]);
+      return { lesson, series, siblings: siblings ?? [] };
+    },
+  });
+
+  const { data: progress } = useQuery({
+    queryKey: ["lesson-progress", user?.id, lessonId],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("lesson_progress")
+        .select("*")
+        .eq("user_id", user!.id)
+        .eq("lesson_id", lessonId)
+        .maybeSingle();
+      return data ?? null;
+    },
+  });
+
+  const { data: notes = [] } = useQuery({
+    queryKey: ["lesson-notes", user?.id, lessonId],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("lesson_notes")
+        .select("*")
+        .eq("user_id", user!.id)
+        .eq("lesson_id", lessonId)
+        .order("timestamp_seconds", { ascending: true });
+      return data ?? [];
+    },
+  });
+
+  useEffect(() => {
+    setRewardBanner(null);
+    lastSavedSecRef.current = 0;
+  }, [lessonId]);
+
+  const completeLesson = useCallback(async () => {
+    if (!user || !lessonData?.lesson) return;
+    const lesson = lessonData.lesson;
+    const alreadyCompleted = Boolean(progress?.completed);
+
+    await supabase.from("lesson_progress").upsert(
+      {
+        user_id: user.id,
+        lesson_id: lesson.id,
+        watched_seconds: Math.max(Math.floor(currentSec), lesson.duration_seconds),
+        duration_seconds: lesson.duration_seconds,
+        completed: true,
+        completed_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,lesson_id" },
+    );
+
+    if (!alreadyCompleted && profile) {
+      const today = new Date().toISOString().slice(0, 10);
+      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      const nextStreak =
+        profile.last_study_date === today
+          ? Math.max(1, profile.current_streak)
+          : profile.last_study_date === yesterday
+            ? profile.current_streak + 1
+            : 1;
+
+      await supabase
+        .from("profiles")
+        .update({
+          total_xp: profile.total_xp + lesson.xp_reward,
+          current_streak: nextStreak,
+          longest_streak: Math.max(profile.longest_streak, nextStreak),
+          last_study_date: today,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", user.id);
+
+      // Check if all lessons in this series are now completed
+      const siblingIds = lessonData.siblings.map((s) => s.id);
+      const { data: doneRows } = await supabase
+        .from("lesson_progress")
+        .select("lesson_id")
+        .eq("user_id", user.id)
+        .eq("completed", true)
+        .in("lesson_id", siblingIds);
+
+      let msg = `Aula concluída! Você ganhou +${lesson.xp_reward} XP e está em ${nextStreak} dia(s) de sequência!`;
+      if (lessonData.series && doneRows && doneRows.length >= siblingIds.length) {
+        const badgeTitle = lessonData.series.badge_name || `Mestre em ${lessonData.series.title}`;
+        await supabase.from("user_badges").upsert(
+          {
+            user_id: user.id,
+            series_id: lessonData.series.id,
+            badge_key: `series-${lessonData.series.id}`,
+            badge_title: badgeTitle,
+          },
+          { onConflict: "user_id,badge_key" },
+        );
+        msg = `Parabéns! Módulo "${lessonData.series.title}" concluído! Medalha "${badgeTitle}" e Certificado em PDF liberados!`;
+      }
+
+      setRewardBanner(msg);
+      toast.success(msg);
+      await refreshProfile();
+    } else {
+      toast.success("Aula marcada como concluída!");
+    }
+
+    await queryClient.invalidateQueries({ queryKey: ["lesson-progress", user.id, lessonId] });
+    await queryClient.invalidateQueries({ queryKey: ["progress", user.id] });
+  }, [user, lessonData, progress?.completed, currentSec, profile, refreshProfile, queryClient, lessonId]);
+
+  const handleTimeUpdate = useCallback(
+    (cur: number, dur: number) => {
+      setCurrentSec(cur);
+      if (!user || !lessonData?.lesson) return;
+      if (Math.abs(cur - lastSavedSecRef.current) >= 10) {
+        lastSavedSecRef.current = cur;
+        void supabase.from("lesson_progress").upsert(
+          {
+            user_id: user.id,
+            lesson_id: lessonData.lesson.id,
+            watched_seconds: Math.floor(cur),
+            duration_seconds: Math.floor(dur || lessonData.lesson.duration_seconds),
+            completed: Boolean(progress?.completed),
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,lesson_id" },
+        );
+      }
+      if (dur > 0 && cur / dur >= 0.9 && !progress?.completed) {
+        void completeLesson();
+      }
+    },
+    [user, lessonData?.lesson, progress?.completed, completeLesson],
+  );
+
+  async function handleAddNote(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) {
+      toast.error("Entre na sua conta para salvar anotações.");
+      return;
+    }
+    if (!noteText.trim()) return;
+    setSavingNote(true);
+    try {
+      const sec = Math.floor(playerRef.current?.getCurrentTime() ?? currentSec);
+      const { error } = await supabase.from("lesson_notes").insert({
+        user_id: user.id,
+        lesson_id: lessonId,
+        timestamp_seconds: sec,
+        content: noteText.trim(),
+      });
+      if (error) throw error;
+      setNoteText("");
+      toast.success(`Anotação salva em ${formatTimestamp(sec)}`);
+      await queryClient.invalidateQueries({ queryKey: ["lesson-notes", user.id, lessonId] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao salvar anotação.");
+    } finally {
+      setSavingNote(false);
+    }
+  }
+
+  async function handleDeleteNote(id: string) {
+    await supabase.from("lesson_notes").delete().eq("id", id);
+    await queryClient.invalidateQueries({ queryKey: ["lesson-notes", user?.id, lessonId] });
+  }
+
+  if (isLoading) {
+    return <div className="mx-auto max-w-7xl px-4 py-12 text-muted-foreground">Carregando aula...</div>;
+  }
+
+  if (!lessonData?.lesson) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold">Aula não encontrada</h1>
+        <Button asChild className="mt-4">
+          <Link to="/">Voltar ao catálogo</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const { lesson, series, siblings } = lessonData;
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 pb-20">
+      <Link to="/" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-ocean-glow">
+        <ArrowLeft className="h-4 w-4" />
+        Voltar para {series?.title || "o catálogo"}
+      </Link>
+
+      {rewardBanner && (
+        <div className="mb-5 flex items-center gap-3 rounded-2xl border border-gold-reward/50 bg-gold-reward/15 p-4 text-gold-reward reward-pop">
+          <Trophy className="h-6 w-6 shrink-0" />
+          <p className="text-sm font-semibold">{rewardBanner}</p>
+        </div>
+      )}
+
+      <div className="grid gap-8 lg:grid-cols-3">
+        {/* Left: Player + Verse + Actions */}
+        <div className="space-y-6 lg:col-span-2">
+          <YouTubeStudyPlayer
+            ref={playerRef}
+            videoId={lesson.youtube_id}
+            initialSeconds={progress?.watched_seconds ?? 0}
+            onTimeUpdate={handleTimeUpdate}
+            onEnded={() => void completeLesson()}
+          />
+
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-ocean-glow">
+                {series?.title} • {series?.subtitle}
+              </p>
+              <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">{lesson.title}</h1>
+              <p className="mt-2 text-sm text-muted-foreground">{lesson.description}</p>
+            </div>
+            {user ? (
+              <Button
+                onClick={() => void completeLesson()}
+                variant={progress?.completed ? "secondary" : "default"}
+                className="gap-2 shrink-0"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                {progress?.completed ? "Aula concluída" : `Concluir aula (+${lesson.xp_reward} XP)`}
+              </Button>
+            ) : (
+              <Button asChild size="sm">
+                <Link to="/auth">Entrar para ganhar XP</Link>
+              </Button>
+            )}
+          </div>
+
+          {(lesson.bible_verse_ref || lesson.bible_verse_text) && (
+            <div className="rounded-2xl border border-ocean-glow/30 bg-primary/10 p-5">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ocean-glow">
+                <BookOpen className="h-4 w-4" />
+                Versículo Estudado — {lesson.bible_verse_ref}
+              </div>
+              {lesson.bible_verse_text && (
+                <p className="mt-2 font-display text-base italic text-foreground">"{lesson.bible_verse_text}"</p>
+              )}
+            </div>
+          )}
+
+          {/* Episodes in same series */}
+          <div className="space-y-3">
+            <h2 className="text-lg font-bold text-foreground">Aulas deste módulo</h2>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {siblings.map((ep) => (
+                <Link
+                  key={ep.id}
+                  to="/aula/$lessonId"
+                  params={{ lessonId: ep.id }}
+                  className={`flex items-center justify-between rounded-xl border p-3.5 transition-colors ${
+                    ep.id === lesson.id
+                      ? "border-ocean-glow bg-primary/15 text-foreground"
+                      : "border-border bg-card hover:border-ocean-glow/50"
+                  }`}
+                >
+                  <div className="min-w-0 pr-2">
+                    <p className="truncate text-sm font-semibold">{ep.title}</p>
+                    <p className="text-xs text-muted-foreground">{ep.bible_verse_ref}</p>
+                  </div>
+                  <span className="shrink-0 text-xs text-ocean-glow">+{ep.xp_reward} XP</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Timestamped Notes + PDF Export */}
+        <aside className="flex flex-col rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-foreground">Anotações da Aula</h2>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="gap-1.5"
+              onClick={() =>
+                exportNotesPdf({
+                  studentName: profile?.full_name || user?.email || "Aluno",
+                  seriesTitle: series?.title || "Estudo Bíblico",
+                  lessonTitle: lesson.title,
+                  verseRef: lesson.bible_verse_ref,
+                  verseText: lesson.bible_verse_text,
+                  notes,
+                })
+              }
+            >
+              <FileDown className="h-4 w-4 text-ocean-glow" />
+              PDF
+            </Button>
+          </div>
+
+          <form onSubmit={handleAddNote} className="mt-4 space-y-2.5">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span className="flex items-center gap-1 text-ocean-glow font-medium">
+                <Clock className="h-3.5 w-3.5" />
+                Minuto atual: {formatTimestamp(currentSec)}
+              </span>
+              <span>Salva com o minuto exato</span>
+            </div>
+            <Textarea
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              placeholder={user ? "Escreva sua reflexão ou revelação sobre este trecho..." : "Entre na sua conta para fazer anotações."}
+              rows={3}
+              disabled={!user}
+            />
+            <Button type="submit" disabled={!user || savingNote || !noteText.trim()} className="w-full gap-1.5">
+              <Plus className="h-4 w-4" />
+              Salvar anotação em {formatTimestamp(currentSec)}
+            </Button>
+          </form>
+
+          <div className="mt-5 flex-1 space-y-2.5 overflow-y-auto max-h-[460px] pr-1">
+            {notes.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                Suas anotações aparecerão aqui. Ao clicar no minuto, o vídeo volta exatamente para aquele ponto.
+              </p>
+            ) : (
+              notes.map((n) => (
+                <div key={n.id} className="rounded-xl border border-border/80 bg-secondary/40 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => playerRef.current?.seekTo(n.timestamp_seconds)}
+                      className="inline-flex items-center gap-1 rounded-full bg-primary/20 px-2.5 py-0.5 text-xs font-semibold text-ocean-glow hover:bg-primary/35 transition-colors"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      {formatTimestamp(n.timestamp_seconds)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteNote(n.id)}
+                      className="text-muted-foreground hover:text-destructive"
+                      aria-label="Excluir anotação"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{n.content}</p>
+                </div>
+              ))
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
