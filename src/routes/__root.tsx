@@ -9,7 +9,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { Waves, Award, ShieldCheck, LogOut, Flame, Sparkles, User } from "lucide-react";
+import { Waves, Award, ShieldCheck, LogOut, Flame, Sparkles, User, Headphones } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -174,6 +174,13 @@ function TopNav() {
           >
             Catálogo
           </Link>
+          <a
+            href="/#podcasts"
+            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+          >
+            <Headphones className="h-4 w-4" />
+            <span className="hidden sm:inline">Podcasts</span>
+          </a>
           <Link
             to="/conquistas"
             className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"
