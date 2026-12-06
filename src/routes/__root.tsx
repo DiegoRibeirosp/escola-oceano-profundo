@@ -269,7 +269,7 @@ function TopNav() {
             <>
               <div className="hidden items-center gap-3 rounded-full bg-secondary/70 px-3 py-1 text-xs font-medium ring-1 ring-border lg:flex">
                 <span className="flex items-center gap-1 text-gold-reward" title="Sequência de dias"><Flame className="h-3.5 w-3.5 animate-pulse" />{profile.current_streak}d</span>
-                <span className="flex items-center gap-1 text-ocean-glow" title="Pontos de estudo"><Sparkles className="h-3.5 w-3.5" />{profile.total_xp} XP</span>
+                <span className="flex items-center gap-1.5 text-ocean-glow" title={"Nível " + (Math.floor(profile.total_xp / 100) + 1) + " · " + (profile.total_xp % 100) + "% para o próximo nível"}><Sparkles className="h-3.5 w-3.5" /><span>{profile.total_xp} XP</span><span className="h-1.5 w-10 overflow-hidden rounded-full bg-ocean-deep/80"><span className="xp-progress-fill block h-full rounded-full bg-gradient-to-r from-ocean-glow to-gold-reward" style={{ "--progress": String((profile.total_xp % 100) / 100) } as React.CSSProperties} /></span></span>
               </div>
               <span className="hidden items-center gap-1.5 text-xs text-muted-foreground xl:flex"><User className="h-3.5 w-3.5" />{profile.full_name || user.email}</span>
               <Button variant="ghost" size="sm" onClick={signOut} className="gap-1.5 text-muted-foreground hover:text-foreground"><LogOut className="h-4 w-4" /><span>Sair</span></Button>
@@ -293,7 +293,7 @@ function TopNav() {
           <a href="/#podcasts" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Headphones className="h-4 w-4 text-ocean-glow" />Podcasts</a>
           <Link to="/conquistas" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Award className="h-4 w-4 text-gold-reward" />Conquistas</Link>
           {isAdmin && <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><ShieldCheck className="h-4 w-4 text-ocean-glow" />Administração</Link>}
-          {user && profile && <div className="flex items-center justify-between border-t border-border/60 px-3 pt-3 text-xs text-muted-foreground"><span className="truncate">{profile.full_name || user.email}</span><span className="shrink-0 text-ocean-glow">{profile.total_xp} XP</span></div>}
+          {user && profile && <div className="flex items-center justify-between border-t border-border/60 px-3 pt-3 text-xs text-muted-foreground"><span className="truncate">{profile.full_name || user.email}</span><span className="flex shrink-0 items-center gap-2 text-ocean-glow"><span>{profile.total_xp} XP</span><span className="h-1.5 w-12 overflow-hidden rounded-full bg-ocean-deep/80"><span className="xp-progress-fill block h-full rounded-full bg-gradient-to-r from-ocean-glow to-gold-reward" style={{ "--progress": String((profile.total_xp % 100) / 100) } as React.CSSProperties} /></span></span></div>}
           {user ? <Button variant="ghost" onClick={() => { setMobileMenuOpen(false); void signOut(); }} className="mt-1 min-h-11 w-full justify-start gap-3 px-3 text-muted-foreground"><LogOut className="h-4 w-4" />Sair</Button> : <Button asChild className="mt-2 min-h-11 w-full"><Link to="/auth" onClick={() => setMobileMenuOpen(false)}>Entrar na sua conta</Link></Button>}
         </nav>
       )}
