@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Plus, Trash2, Video, Layers } from "lucide-react";
+import { ShieldCheck, Plus, Trash2, Video, Layers, Headphones } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { extractYouTubeId } from "@/lib/youtube";
+import { extractYouTubeId, getYouTubeThumbnail } from "@/lib/youtube";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,6 +41,9 @@ function AdminPage() {
   const [verseRef, setVerseRef] = useState("");
   const [verseText, setVerseText] = useState("");
   const [xpReward, setXpReward] = useState("100");
+  const [podcastTitle, setPodcastTitle] = useState("");
+  const [podcastUrl, setPodcastUrl] = useState("");
+  const [podcastDescription, setPodcastDescription] = useState("");
 
   const { data } = useQuery({
     queryKey: ["admin-catalog"],
@@ -123,6 +126,62 @@ function AdminPage() {
     setVerseRef("");
     setVerseText("");
     toast.success("Aula adicionada!");
+    await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
+    await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+  }
+
+  async function handleCreatePodcast(e: React.FormEvent) {
+    e.preventDefault();
+    if (!podcastTitle.trim() || !podcastUrl.trim()) {
+      toast.error("Informe o título e o link do YouTube.");
+      return;
+    }
+
+    const youtubeId = extractYouTubeId(podcastUrl);
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(youtubeId)) {
+      toast.error("Esse link não parece ser um vídeo válido do YouTube.");
+      return;
+    }
+
+    let podcastSeriesId = data?.series.find((series) => series.title.trim().toLowerCase() === "podcasts")?.id;
+    if (!podcastSeriesId) {
+      const { data: createdSeries, error: seriesError } = await supabase
+        .from("series")
+        .insert({
+          title: "Podcasts",
+          subtitle: "Conversas e mensagens",
+          description: "Podcasts para ouvir dentro da Escola Oceano Profundo.",
+          badge_name: "Ouvinte do Oceano",
+          sort_order: (data?.series.length ?? 0) + 1,
+        })
+        .select("id")
+        .single();
+      if (seriesError || !createdSeries) {
+        toast.error(seriesError?.message || "Não foi possível preparar a aba Podcasts.");
+        return;
+      }
+      podcastSeriesId = createdSeries.id;
+    }
+
+    const { error } = await supabase.from("lessons").insert({
+      series_id: podcastSeriesId,
+      title: podcastTitle.trim(),
+      description: podcastDescription.trim(),
+      youtube_id: youtubeId,
+      bible_verse_ref: "",
+      bible_verse_text: "",
+      xp_reward: 0,
+      sort_order: (data?.lessons.filter((lesson) => lesson.series_id === podcastSeriesId).length ?? 0) + 1,
+    });
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    setPodcastTitle("");
+    setPodcastUrl("");
+    setPodcastDescription("");
+    toast.success("Podcast adicionado! A capa do YouTube foi gerada automaticamente.");
     await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
   }
@@ -230,6 +289,37 @@ function AdminPage() {
           <Button type="submit" className="w-full gap-1.5">
             <Plus className="h-4 w-4" />
             Adicionar Aula
+          </Button>
+        </form>
+        <form onSubmit={handleCreatePodcast} className="space-y-4 rounded-2xl border border-ocean-glow/25 bg-gradient-to-br from-primary/10 via-card to-card p-6">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <Headphones className="h-5 w-5 text-ocean-glow" />
+            Novo Podcast (YouTube)
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Cole o link do vídeo. A imagem do card será criada automaticamente com a capa do YouTube.
+          </p>
+          <div className="space-y-1.5">
+            <Label htmlFor="pTitle">Nome do episódio</Label>
+            <Input id="pTitle" value={podcastTitle} onChange={(e) => setPodcastTitle(e.target.value)} placeholder="Ex: Conversa sobre fé e esperança" required />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pUrl">Link do YouTube</Label>
+            <Input id="pUrl" value={podcastUrl} onChange={(e) => setPodcastUrl(e.target.value)} placeholder="https://youtube.com/watch?v=..." required />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pDesc">Descrição curta</Label>
+            <Textarea id="pDesc" value={podcastDescription} onChange={(e) => setPodcastDescription(e.target.value)} rows={2} placeholder="Sobre o que é este episódio?" />
+          </div>
+          {podcastUrl.trim() && /^[a-zA-Z0-9_-]{11}$/.test(extractYouTubeId(podcastUrl)) && (
+            <div className="overflow-hidden rounded-xl border border-border bg-background">
+              <img src={getYouTubeThumbnail(extractYouTubeId(podcastUrl))} alt="Prévia da capa automática do podcast" className="aspect-video w-full object-cover" />
+              <p className="px-3 py-2 text-xs text-muted-foreground">Prévia automática da capa do YouTube</p>
+            </div>
+          )}
+          <Button type="submit" className="w-full gap-1.5">
+            <Plus className="h-4 w-4" />
+            Adicionar Podcast
           </Button>
         </form>
       </div>
