@@ -407,6 +407,21 @@ function LessonPage() {
           <p className="relative z-10 text-sm font-semibold">{rewardBanner}</p>
         </div>
       )}
+      {rewardBanner?.includes("Medalha") && (
+        <div className="series-celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="series-reward-title">
+          <section className="series-celebration-card relative overflow-hidden rounded-3xl border border-gold-reward/50 bg-gradient-to-br from-ocean-deep via-card to-secondary p-7 text-center shadow-2xl sm:p-10">
+            <span className="celebration-particles" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ "--confetti-index": i, "--confetti-x": ((i % 2 ? 1 : -1) * (20 + i * 4)) + "px", "--confetti-color": ["#D4A857", "#68C7C8", "#F2F6FA"][i % 3] } as React.CSSProperties} />)}</span>
+            <span className="series-reward-medal relative mx-auto flex h-24 w-24 items-center justify-center rounded-full border-4 border-amber-100/70 bg-gradient-to-br from-amber-200 via-gold-reward to-amber-700 text-ocean-deep shadow-[0_0_42px_rgba(212,168,87,.4)]"><Trophy className="h-12 w-12" /></span>
+            <p className="relative mt-7 text-xs font-bold uppercase tracking-[.2em] text-gold-reward">Nova conquista</p>
+            <h2 id="series-reward-title" className="relative mt-2 font-display text-2xl font-bold text-foreground sm:text-3xl">Série concluída!</h2>
+            <p className="relative mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">{rewardBanner}</p>
+            <div className="relative mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button asChild className="min-h-12 bg-gold-reward text-ocean-deep hover:bg-gold-reward/90"><Link to="/conquistas">Ver meu certificado</Link></Button>
+              <Button variant="outline" onClick={() => setRewardBanner(null)} className="min-h-12">Continuar estudando</Button>
+            </div>
+          </section>
+        </div>
+      )}
 
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="lg:col-span-3">
