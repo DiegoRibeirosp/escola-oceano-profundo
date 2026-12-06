@@ -122,6 +122,10 @@
     border-color: var(--color-border);
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
@@ -181,5 +185,16 @@
     transform: translateY(-4px) scale(1.025);
     box-shadow: 0 18px 40px -14px color-mix(in oklab, var(--primary) 45%, transparent);
     border-color: color-mix(in oklab, var(--ocean-glow) 65%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
