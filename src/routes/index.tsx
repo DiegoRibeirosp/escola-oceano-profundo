@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, FileDown, UserRound, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
+import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, FileDown, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp, getYouTubeThumbnail } from "@/lib/youtube";
@@ -13,7 +13,6 @@ const PUBLIC_SITE_URL = "https://id-preview--490e502c-e788-4d05-90d1-5e32915756c
 const schoolProfile = {
   name: "Pastor Diego Ribeiro",
   age: "28 anos",
-  photoLabel: "Foto do Pastor Diego Ribeiro",
   bio: "Me converti aos 18 anos e sirvo como pastor desde 2019. Criei a Escola Oceano Profundo de Deus com um propósito: levar a Palavra de Deus de forma simples, ajudando cada pessoa a conhecer a profundidade das Escrituras e a viver seus ensinamentos no dia a dia.",
 };
 const sampleTestimonials = [
@@ -750,17 +749,7 @@ function Index() {
           <p className="rounded-2xl border border-dashed border-border bg-card/40 p-8 text-center text-sm text-muted-foreground">Não encontramos conteúdo com “{searchText}”. Tente outra busca.</p>
         )}
       </div>
-      <section id="quem-somos" aria-labelledby="quem-somos-titulo" className="mx-auto mt-16 grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-        <div role="img" aria-label={schoolProfile.photoLabel} className="relative mx-auto flex aspect-[4/3] w-full max-w-lg items-center justify-center overflow-hidden rounded-3xl border border-ocean-glow/25 bg-gradient-to-br from-secondary via-ocean-deep to-background shadow-2xl">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,color-mix(in_oklab,var(--ocean-glow)_22%,transparent),transparent_58%)]" />
-          <div className="relative flex flex-col items-center text-center">
-            <div className="flex h-24 w-24 items-center justify-center rounded-full border border-gold-reward/35 bg-ocean-deep/70 text-gold-reward shadow-xl">
-              <UserRound aria-hidden="true" className="h-12 w-12" />
-            </div>
-            <span className="mt-4 rounded-full border border-white/10 bg-ocean-deep/70 px-3 py-1.5 text-xs text-muted-foreground">Espaço reservado para foto</span>
-          </div>
-          <span className="absolute bottom-4 left-4 rounded-full bg-ocean-deep/75 px-3 py-1.5 text-xs font-medium text-foreground/80">{schoolProfile.photoLabel}</span>
-        </div>
+      <section id="quem-somos" aria-labelledby="quem-somos-titulo" className="mx-auto mt-16 max-w-4xl px-4 sm:px-6">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Quem somos</p>
           <h2 id="quem-somos-titulo" className="mt-2 text-3xl font-bold text-foreground sm:text-4xl">Uma escola para mergulhar na Palavra</h2>
