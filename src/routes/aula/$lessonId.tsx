@@ -41,8 +41,14 @@ function LessonPage() {
   const queryClient = useQueryClient();
   const playerRef = useRef<YouTubePlayerHandle | null>(null);
   const lastSavedSecRef = useRef(0);
+  const lastAttemptSecRef = useRef(0);
+  const progressSaveInFlightRef = useRef(false);
+  const pendingProgressSaveRef = useRef<{ watchedSeconds: number; durationSeconds: number; force: boolean } | null>(null);
+  const saveFailureToastShownRef = useRef(false);
+  const completionInFlightRef = useRef(false);
 
   const [currentSec, setCurrentSec] = useState(0);
+  const currentSecRef = useRef(0);
   const [noteText, setNoteText] = useState("");
   const [savingNote, setSavingNote] = useState(false);
   const [rewardBanner, setRewardBanner] = useState<string | null>(null);
@@ -90,15 +96,80 @@ function LessonPage() {
 
   useEffect(() => {
     setRewardBanner(null);
+    currentSecRef.current = 0;
+    setCurrentSec(0);
     lastSavedSecRef.current = 0;
+    lastAttemptSecRef.current = 0;
+    pendingProgressSaveRef.current = null;
+    saveFailureToastShownRef.current = false;
+    completionInFlightRef.current = false;
   }, [lessonId]);
+
+  const persistProgress = useCallback(async (cur: number, dur: number, force = false) => {
+    if (!user?.id || !lessonData?.lesson) return;
+    const watchedSeconds = Math.max(0, Math.floor(cur));
+    if (watchedSeconds <= 0) return;
+    const durationSeconds = Math.max(1, Math.floor(dur || lessonData.lesson.duration_seconds));
+
+    if (progressSaveInFlightRef.current) {
+      const pending = pendingProgressSaveRef.current;
+      pendingProgressSaveRef.current = {
+        watchedSeconds,
+        durationSeconds,
+        force: force || Boolean(pending?.force),
+      };
+      return;
+    }
+
+    if (force ? watchedSeconds === lastSavedSecRef.current : Math.abs(watchedSeconds - lastAttemptSecRef.current) < 5) {
+      return;
+    }
+
+    progressSaveInFlightRef.current = true;
+    lastAttemptSecRef.current = watchedSeconds;
+    try {
+      const { error } = await supabase.from("lesson_progress").upsert(
+        {
+          user_id: user.id,
+          lesson_id: lessonData.lesson.id,
+          watched_seconds: watchedSeconds,
+          duration_seconds: durationSeconds,
+          completed: Boolean(progress?.completed),
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,lesson_id" },
+      );
+
+      if (error) {
+        if (!saveFailureToastShownRef.current) {
+          toast.error("Não foi possível salvar seu progresso. Verifique sua conexão e tente novamente.");
+          saveFailureToastShownRef.current = true;
+        }
+        return;
+      }
+
+      lastSavedSecRef.current = watchedSeconds;
+      saveFailureToastShownRef.current = false;
+      await queryClient.invalidateQueries({ queryKey: ["progress", user.id] });
+    } finally {
+      progressSaveInFlightRef.current = false;
+      const pending = pendingProgressSaveRef.current;
+      pendingProgressSaveRef.current = null;
+      if (
+        pending &&
+        (pending.force || Math.abs(pending.watchedSeconds - lastAttemptSecRef.current) >= 5)
+      ) {
+        void persistProgress(pending.watchedSeconds, pending.durationSeconds, pending.force);
+      }
+    }
+  }, [user?.id, lessonData?.lesson, progress?.completed, queryClient]);
 
   const completeLesson = useCallback(async () => {
     if (!user || !lessonData?.lesson) return;
     const lesson = lessonData.lesson;
     const alreadyCompleted = Boolean(progress?.completed);
 
-    await supabase.from("lesson_progress").upsert(
+    const { error: progressError } = await supabase.from("lesson_progress").upsert(
       {
         user_id: user.id,
         lesson_id: lesson.id,
@@ -110,6 +181,12 @@ function LessonPage() {
       },
       { onConflict: "user_id,lesson_id" },
     );
+    if (progressError) {
+      toast.error("Não foi possível salvar a conclusão da aula.");
+      return;
+    }
+    lastSavedSecRef.current = lesson.duration_seconds;
+    lastAttemptSecRef.current = lesson.duration_seconds;
 
     if (!alreadyCompleted && profile) {
       const today = new Date().toISOString().slice(0, 10);
@@ -167,29 +244,48 @@ function LessonPage() {
     await queryClient.invalidateQueries({ queryKey: ["progress", user.id] });
   }, [user, lessonData, progress?.completed, currentSec, profile, refreshProfile, queryClient, lessonId]);
 
+  const triggerCompleteLesson = useCallback(() => {
+    if (completionInFlightRef.current) return;
+    completionInFlightRef.current = true;
+    void completeLesson()
+      .catch(() => toast.error("Não foi possível concluir a aula. Tente novamente."))
+      .finally(() => {
+        completionInFlightRef.current = false;
+      });
+  }, [completeLesson]);
+
+  useEffect(() => {
+    const flushProgress = () => {
+      const player = playerRef.current;
+      const current = player?.getCurrentTime() ?? currentSecRef.current;
+      const duration = player?.getDuration() ?? lessonData?.lesson?.duration_seconds ?? 0;
+      void persistProgress(current, duration, true);
+    };
+    const flushWhenHidden = () => {
+      if (document.visibilityState === "hidden") flushProgress();
+    };
+
+    window.addEventListener("pagehide", flushProgress);
+    document.addEventListener("visibilitychange", flushWhenHidden);
+    return () => {
+      window.removeEventListener("pagehide", flushProgress);
+      document.removeEventListener("visibilitychange", flushWhenHidden);
+      flushProgress();
+    };
+  }, [persistProgress, lessonData?.lesson?.duration_seconds]);
+
   const handleTimeUpdate = useCallback(
     (cur: number, dur: number) => {
+      currentSecRef.current = cur;
       setCurrentSec(cur);
       if (!user || !lessonData?.lesson) return;
-      if (Math.abs(cur - lastSavedSecRef.current) >= 10) {
-        lastSavedSecRef.current = cur;
-        void supabase.from("lesson_progress").upsert(
-          {
-            user_id: user.id,
-            lesson_id: lessonData.lesson.id,
-            watched_seconds: Math.floor(cur),
-            duration_seconds: Math.floor(dur || lessonData.lesson.duration_seconds),
-            completed: Boolean(progress?.completed),
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id,lesson_id" },
-        );
-      }
       if (dur > 0 && cur / dur >= 0.9 && !progress?.completed) {
-        void completeLesson();
+        triggerCompleteLesson();
+        return;
       }
+      void persistProgress(cur, dur);
     },
-    [user, lessonData?.lesson, progress?.completed, completeLesson],
+    [user, lessonData?.lesson, progress?.completed, persistProgress, triggerCompleteLesson],
   );
 
   async function handleAddNote(e: React.FormEvent) {
@@ -258,12 +354,25 @@ function LessonPage() {
       <div className="grid gap-8 lg:grid-cols-3">
         {/* Left: Player + Verse + Actions */}
         <div className="space-y-6 lg:col-span-2">
+          {user ? null : (
+            <p className="rounded-xl border border-ocean-glow/25 bg-primary/10 px-4 py-3 text-sm text-muted-foreground">
+              Entre na sua conta para salvar seu progresso e retomar o vídeo depois.
+            </p>
+          )}
           <YouTubeStudyPlayer
             ref={playerRef}
             videoId={lesson.youtube_id}
             initialSeconds={progress?.watched_seconds ?? 0}
             onTimeUpdate={handleTimeUpdate}
-            onEnded={() => void completeLesson()}
+            onPause={() => {
+              const player = playerRef.current;
+              void persistProgress(
+                player?.getCurrentTime() ?? currentSec,
+                player?.getDuration() ?? lesson.duration_seconds,
+                true,
+              );
+            }}
+            onEnded={triggerCompleteLesson}
           />
 
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -276,7 +385,7 @@ function LessonPage() {
             </div>
             {user ? (
               <Button
-                onClick={() => void completeLesson()}
+                onClick={triggerCompleteLesson}
                 variant={progress?.completed ? "secondary" : "default"}
                 className="gap-2 shrink-0"
               >
