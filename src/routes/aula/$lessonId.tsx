@@ -91,7 +91,12 @@ function LessonPage() {
   const [noteCategory, setNoteCategory] = useState<StudyNoteCategory>("Ponto principal");
   const [savingNote, setSavingNote] = useState(false);
   const [studySummary, setStudySummary] = useState<ReturnType<typeof buildStudySummary> | null>(null);
+  const [chatDomain, setChatDomain] = useState("");
   const [rewardBanner, setRewardBanner] = useState<string | null>(null);
+
+  useEffect(() => {
+    setChatDomain(window.location.hostname);
+  }, []);
 
   const { data: lessonData, isLoading } = useQuery({
     queryKey: ["lesson", lessonId],
@@ -378,6 +383,8 @@ function LessonPage() {
   }
 
   const { lesson, series, siblings } = lessonData;
+  const isLiveSeries = series?.title.trim().toLocaleLowerCase("pt-BR") === "ao vivo";
+  const liveChatUrl = chatDomain ? `https://www.youtube.com/live_chat?v=${lesson.youtube_id}&embed_domain=${encodeURIComponent(chatDomain)}` : "";
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 pb-20">
@@ -458,6 +465,19 @@ function LessonPage() {
 
         {/* Right: Timestamped Notes + PDF Export */}
         <aside className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 sm:p-5">
+          {isLiveSeries && (
+            <section className="mb-5 rounded-2xl border border-red-500/25 bg-red-500/5 p-3 sm:p-4" aria-label="Comentários ao vivo do YouTube">
+              <div className="mb-3 flex items-start justify-between gap-3">
+                <div><h2 className="flex items-center gap-2 text-sm font-bold text-foreground"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />Comentários ao vivo</h2><p className="mt-1 text-xs text-muted-foreground">O chat fica disponível enquanto a transmissão estiver ativa e os comentários estiverem habilitados.</p></div>
+              </div>
+              {liveChatUrl ? <iframe src={liveChatUrl} title="Comentários ao vivo do YouTube" className="hidden h-[420px] w-full rounded-xl border border-border bg-background md:block" referrerPolicy="strict-origin-when-cross-origin" /> : <div className="hidden h-[420px] items-center justify-center rounded-xl border border-border bg-background text-sm text-muted-foreground md:flex">Carregando chat...</div>}
+              <div className="rounded-xl border border-border bg-background p-4 text-center md:hidden">
+                <p className="text-sm text-foreground">No celular, o YouTube não permite exibir o chat dentro de outra página.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Abra a transmissão no YouTube para ler e enviar comentários.</p>
+                <a href={`https://www.youtube.com/watch?v=${lesson.youtube_id}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl bg-red-600 px-4 text-sm font-semibold text-white">Abrir live no YouTube</a>
+              </div>
+            </section>
+          )}
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <h2 className="text-lg font-bold text-foreground">Caderno de Estudo Guiado</h2>
