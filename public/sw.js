@@ -1,4 +1,4 @@
-const CACHE_NAME = "oceano-shell-v6";
+const CACHE_NAME = "oceano-shell-v7";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/logo-escola.svg", "/pwa-icon-192.svg", "/pwa-icon-512.svg"];
 
 self.addEventListener("install", (event) => {
@@ -15,7 +15,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/rest/") || url.pathname.startsWith("/auth/")) return;
-
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then((response) => {
       if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put("/", response.clone()));
@@ -23,7 +22,6 @@ self.addEventListener("fetch", (event) => {
     }).catch(async () => (await caches.match(request)) || (await caches.match("/"))));
     return;
   }
-
   event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((response) => {
     if (response.ok && (url.pathname.startsWith("/assets/") || APP_SHELL.includes(url.pathname))) {
       const copy = response.clone();
