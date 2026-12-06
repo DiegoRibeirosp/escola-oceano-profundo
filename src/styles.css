@@ -320,3 +320,19 @@
 .brand-mark img { display: block; filter: drop-shadow(0 2px 6px rgba(0,0,0,.2)); }
 .splash-logo { object-fit: contain; filter: drop-shadow(0 0 28px rgba(212,168,87,.2)) drop-shadow(0 8px 24px rgba(0,0,0,.28)); }
 @media (prefers-reduced-motion: reduce) { .brand-mark, .group:hover .brand-mark { transition: none; transform: none; } }
+
+
+/* Deep ocean atmosphere shared by every route. */
+@keyframes oceanCurrentDrift { from { transform: translate3d(-1.2%,0,0) scale(1); opacity: .55; } to { transform: translate3d(1.2%,-.8%,0) scale(1.025); opacity: .82; } }
+@keyframes oceanCurrentLight { 0%,100% { transform: translate3d(-2%,0,0) rotate(-4deg); opacity: .18; } 50% { transform: translate3d(2%,1%,0) rotate(-1deg); opacity: .32; } }
+.ocean-app-shell { position: relative; isolation: isolate; background: transparent; }
+.ocean-global-bg { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; background: linear-gradient(180deg,#0A1B33 0%,#0B2941 46%,#0A1B33 100%); }
+.ocean-global-bg::before { content: ""; position: absolute; inset: -18%; background-image: radial-gradient(ellipse at 18% 18%,rgba(51,151,166,.20),transparent 34%),radial-gradient(ellipse at 83% 34%,rgba(22,102,127,.18),transparent 32%),radial-gradient(ellipse at 48% 88%,rgba(11,84,105,.17),transparent 38%),repeating-radial-gradient(ellipse 75% 38% at 50% 105%,transparent 0 54px,rgba(104,199,200,.035) 55px 57px,transparent 58px 112px); mask-image: linear-gradient(to bottom,rgba(0,0,0,.9),#000 44%,rgba(0,0,0,.8)); animation: oceanCurrentDrift 34s ease-in-out infinite alternate; }
+.ocean-global-bg::after { content: ""; position: absolute; inset: -30% -20%; background: linear-gradient(108deg,transparent 29%,rgba(104,199,200,.035) 39%,rgba(159,220,225,.07) 43%,transparent 51%,rgba(104,199,200,.035) 62%,transparent 72%); filter: blur(18px); transform-origin: top center; animation: oceanCurrentLight 28s ease-in-out infinite alternate; }
+.brand-mark { border: 0; background: transparent; box-shadow: none; transition: transform 240ms ease, filter 240ms ease; }
+.group:hover .brand-mark { border-color: transparent; box-shadow: none; transform: translateY(-1px) scale(1.035); filter: drop-shadow(0 0 12px rgba(212,168,87,.28)); }
+.brand-mark img { border-radius: 16px; filter: drop-shadow(0 5px 10px rgba(0,0,0,.28)); }
+.splash-logo { width: 112px; height: 112px; }
+@media (prefers-reduced-motion: reduce) {
+  .ocean-global-bg::before, .ocean-global-bg::after { animation: none !important; }
+}
