@@ -243,13 +243,8 @@ function TopNav() {
     <header className="sticky top-0 z-40 border-b border-border/60 bg-ocean-deep/90 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6">
         <Link to="/" onClick={() => setMobileMenuOpen(false)} className="group flex min-w-0 shrink-0 items-center gap-2.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-ocean-glow ring-1 ring-ocean-glow/40 transition-transform duration-300 group-hover:scale-105">
-            <svg viewBox="0 0 40 40" aria-hidden="true" className="h-7 w-7">
-              <path d="M7 23.5c3-2.2 6-2.2 9 0s6 2.2 9 0 6-2.2 9 0" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" />
-              <path d="M7 29c3-2.2 6-2.2 9 0s6 2.2 9 0 6-2.2 9 0" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" opacity=".65" />
-              <path d="M11 13.5c3.5-1.8 6.5-1.2 9 1.1 2.5-2.3 5.5-2.9 9-1.1v6.8c-3.5-1.8-6.5-1.2-9 1.1-2.5-2.3-5.5-2.9-9-1.1z" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.8" />
-              <path d="M20 7v5M17.5 9.5h5" fill="none" stroke="#f5c451" strokeLinecap="round" strokeWidth="1.8" />
-            </svg>
+          <span className="brand-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl p-1">
+            <img src="/logo-escola.svg" alt="" className="h-full w-full rounded-xl object-cover" />
           </span>
           <span className="min-w-0 leading-tight">
             <span className="block truncate font-display text-sm font-bold tracking-tight text-foreground sm:text-base">Escola Oceano Profundo</span>
