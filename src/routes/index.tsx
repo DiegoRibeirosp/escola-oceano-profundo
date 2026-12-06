@@ -7,6 +7,8 @@ import { useAuth } from "@/lib/auth";
 import { formatTimestamp, getYouTubeThumbnail } from "@/lib/youtube";
 import { Button } from "@/components/ui/button";
 
+const PUBLIC_SITE_URL = "https://id-preview--490e502c-e788-4d05-90d1-5e32915756ce.lovable.app";
+
 // Conteúdo institucional de exemplo: edite estas constantes para personalizar a página sem usar créditos do Lovable.
 const schoolProfile = {
   name: "Pastor Diego Ribeiro",
@@ -35,19 +37,24 @@ const footerPlaceholders = {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Escola Oceano Profundo de Deus — Catálogo de Estudo Bíblico" },
-      {
-        name: "description",
-        content: "Assista às séries bíblicas sem sair do app, faça anotações com minuto da aula e conquiste medalhas e certificados.",
-      },
-      { property: "og:title", content: "Escola Oceano Profundo de Deus" },
-      {
-        property: "og:description",
-        content: "Estudo bíblico em vídeo estilo Netflix com séries, anotações em PDF, medalhas e certificados.",
-      },
+      { title: "Estudo Bíblico Online com Certificado | Escola Oceano Profundo de Deus" },
+      { name: "description", content: "Estudo bíblico em vídeo com séries, anotações no minuto da aula e certificados digitais para aprender a Palavra de Deus no seu ritmo e crescer com fé." },
+      { property: "og:title", content: "Estudo Bíblico Online com Certificado | Escola Oceano Profundo de Deus" },
+      { property: "og:description", content: "Estudo bíblico em vídeo com séries, anotações no minuto da aula e certificados digitais para aprender a Palavra de Deus no seu ritmo e crescer com fé." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: `${PUBLIC_SITE_URL}/` },
+      { property: "og:image", content: `${PUBLIC_SITE_URL}/og-escola.svg` },
+      { property: "og:image:secure_url", content: `${PUBLIC_SITE_URL}/og-escola.svg` },
+      { property: "og:image:type", content: "image/svg+xml" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Escola Oceano Profundo de Deus — estudo bíblico online com certificado" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Estudo Bíblico Online com Certificado | Escola Oceano Profundo de Deus" },
+      { name: "twitter:description", content: "Estudo bíblico em vídeo com séries, anotações no minuto da aula e certificados digitais para aprender a Palavra de Deus no seu ritmo e crescer com fé." },
+      { name: "twitter:image", content: `${PUBLIC_SITE_URL}/og-escola.svg` },
     ],
+    links: [{ rel: "canonical", href: `${PUBLIC_SITE_URL}/` }],
   }),
   component: Index,
 });
@@ -86,6 +93,43 @@ function Index() {
   const liveSeries = seriesList.find((series) => series.title.trim().toLocaleLowerCase("pt-BR") === "ao vivo");
   const liveLessons = lessonsList.filter((lesson) => lesson.series_id === liveSeries?.id);
   const courseSeriesList = seriesList.filter((series) => !["podcasts", "ao vivo"].includes(series.title.trim().toLocaleLowerCase("pt-BR")));
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "EducationalOrganization",
+        "@id": `${PUBLIC_SITE_URL}/#organization`,
+        name: "Escola Oceano Profundo de Deus",
+        url: `${PUBLIC_SITE_URL}/`,
+        description: "Escola de estudos bíblicos online criada pelo Pastor Diego Ribeiro para ensinar a Palavra de Deus de forma simples e profunda.",
+        logo: { "@type": "ImageObject", url: `${PUBLIC_SITE_URL}/logo-escola.svg`, width: 256, height: 256 },
+        founder: { "@type": "Person", name: "Pastor Diego Ribeiro" },
+        areaServed: { "@type": "Country", name: "Brasil" },
+      },
+      {
+        "@type": "Course",
+        "@id": `${PUBLIC_SITE_URL}/#curso-estudo-biblico`,
+        name: "Estudo Bíblico Online",
+        description: "Estudo bíblico em vídeo com séries, anotações no minuto da aula e certificados digitais para aprender a Palavra de Deus no seu ritmo e crescer com fé.",
+        provider: { "@id": `${PUBLIC_SITE_URL}/#organization` },
+        url: `${PUBLIC_SITE_URL}/#catalogo`,
+        inLanguage: "pt-BR",
+        isAccessibleForFree: true,
+      },
+      ...courseSeriesList.map((series) => ({
+        "@type": "Course",
+        "@id": `${PUBLIC_SITE_URL}/#curso-${series.id}`,
+        name: series.title,
+        description: series.description || `Série de estudo bíblico: ${series.title}`,
+        provider: { "@id": `${PUBLIC_SITE_URL}/#organization` },
+        url: `${PUBLIC_SITE_URL}/#catalogo`,
+        inLanguage: "pt-BR",
+        isAccessibleForFree: true,
+      })),
+    ],
+  };
+
+
   const podcastSeries = seriesList.find((series) => series.title.trim().toLowerCase() === "podcasts");
   const podcastLessons = lessonsList.filter((lesson) => lesson.series_id === podcastSeries?.id);
   const progressMap = new Map((progressRows ?? []).map((p) => [p.lesson_id, p]));
@@ -124,6 +168,7 @@ function Index() {
 
   return (
     <div className="pb-20">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       {/* Full-bleed animated deep-ocean hero */}
       <section className="relative min-h-[28rem] overflow-hidden border-b border-border/50 bg-gradient-to-b from-background via-secondary/55 to-ocean-deep sm:min-h-[34rem]">
         {featuredFirstLesson && (
