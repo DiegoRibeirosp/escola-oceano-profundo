@@ -420,6 +420,14 @@ function Index() {
             </div>
           </div>
         </section>
+        {isLoading && (
+          <div aria-label="Carregando séries" aria-busy="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((item) => <div key={item} className="overflow-hidden rounded-2xl border border-border bg-card">
+              <div className="skeleton-shimmer aspect-video bg-secondary/70" />
+              <div className="space-y-3 p-4"><div className="skeleton-shimmer h-4 w-2/3 rounded bg-secondary/70" /><div className="skeleton-shimmer h-3 w-full rounded bg-secondary/50" /><div className="skeleton-shimmer h-1 w-full rounded bg-secondary/70" /></div>
+            </div>)}
+          </div>
+        )}
         {isEmptyCatalog && (
           <section aria-labelledby="catalog-empty-title" className="rounded-2xl border border-ocean-glow/25 bg-gradient-to-br from-secondary/35 via-card to-ocean-deep/60 px-6 py-10 text-center sm:px-10 sm:py-14">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-gold-reward/40 bg-gold-reward/10 text-gold-reward"><BookOpen className="h-6 w-6" /></div>
