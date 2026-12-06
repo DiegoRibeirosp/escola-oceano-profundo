@@ -111,7 +111,7 @@ function ConquistasPage() {
             return (
               <div
                 key={series.id}
-                className={`flex flex-col justify-between rounded-2xl border p-5 shadow-lg shadow-black/10 transition-all duration-250 hover:-translate-y-1 ${
+                className={`certificate-reveal flex flex-col justify-between rounded-2xl border p-5 shadow-lg shadow-black/10 transition-all duration-250 hover:-translate-y-1 ${
                   unlocked
                     ? "border-gold-reward/50 bg-gradient-to-b from-gold-reward/10 to-card"
                     : "border-border bg-card"
@@ -121,7 +121,7 @@ function ConquistasPage() {
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`relative flex h-14 w-14 items-center justify-center rounded-full border shadow-inner ${
-                        unlocked ? "border-amber-100/70 bg-gradient-to-br from-amber-200 via-gold-reward to-amber-700 text-ocean-deep shadow-gold-reward/30" : "border-border bg-gradient-to-br from-secondary to-ocean-deep text-muted-foreground"
+                        unlocked ? "medal-coin border-amber-100/70 bg-gradient-to-br from-amber-200 via-gold-reward to-amber-700 text-ocean-deep shadow-gold-reward/30" : "border-border bg-gradient-to-br from-secondary to-ocean-deep text-muted-foreground"
                       }`} aria-label={unlocked ? "Medalha conquistada" : "Medalha bloqueada"}
                     >
                       {unlocked ? <Award className="h-7 w-7 drop-shadow-sm" /> : <Lock className="h-5 w-5" />}
@@ -133,7 +133,7 @@ function ConquistasPage() {
                   <h3 className="mt-4 text-lg font-bold">{series.title}</h3>
                   <p className="mt-1 text-xs text-ocean-glow">{series.badge_name || `Medalha ${series.title}`}</p>
                   <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
-                    <div className="h-full bg-ocean-glow transition-all" style={{ width: `${pct}%` }} />
+                    <div className="progress-fill bg-ocean-glow" style={{ "--progress": String(pct / 100) } as React.CSSProperties} />
                   </div>
                 </div>
 
