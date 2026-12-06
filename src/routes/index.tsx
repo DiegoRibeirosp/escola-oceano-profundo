@@ -12,7 +12,7 @@ const schoolProfile = {
   name: "Pastor Diego Ribeiro",
   age: "28 anos",
   photoLabel: "Foto do Pastor Diego Ribeiro",
-  bio: "Tenho 28 anos, me converti aos 18 e sirvo como pastor desde 2019. Criei a Escola Oceano Profundo de Deus com um propósito: levar a Palavra de Deus de forma simples, ajudando cada pessoa a conhecer a profundidade das Escrituras e a viver seus ensinamentos no dia a dia.",
+  bio: "Me converti aos 18 anos e sirvo como pastor desde 2019. Criei a Escola Oceano Profundo de Deus com um propósito: levar a Palavra de Deus de forma simples, ajudando cada pessoa a conhecer a profundidade das Escrituras e a viver seus ensinamentos no dia a dia.",
 };
 const sampleTestimonials = [
   { quote: "As aulas me ajudaram a compreender passagens que eu lia sem perceber toda a riqueza da Palavra.", author: "Nome do aluno", context: "Aluno(a) da Escola" },
@@ -593,6 +593,7 @@ function Index() {
           <div className="mt-6 rounded-2xl border border-border/70 bg-card/70 p-5 sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-[0.15em] text-gold-reward">Uma mensagem do criador</p>
             <h3 className="mt-2 text-xl font-semibold text-foreground">{schoolProfile.name}</h3>
+            <p className="mt-1 text-xs font-medium text-ocean-glow">{schoolProfile.age} · pastor desde 2019</p>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{schoolProfile.bio}</p>
           </div>
         </div>
