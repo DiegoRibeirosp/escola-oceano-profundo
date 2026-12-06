@@ -410,7 +410,7 @@ function LessonPage() {
               <p className="text-xs font-semibold uppercase tracking-wider text-ocean-glow">
                 {series?.title} • {series?.subtitle}
               </p>
-              <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">{lesson.title}</h1>
+              <h1 className="mt-1 text-2xl font-bold leading-tight text-foreground sm:text-3xl">{lesson.title}</h1>
               <p className="mt-2 text-sm text-muted-foreground">{lesson.description}</p>
             </div>
             {user ? (
@@ -441,34 +441,11 @@ function LessonPage() {
             </div>
           )}
 
-          {/* Episodes in same series */}
-          <div className="space-y-3">
-            <h2 className="text-lg font-bold text-foreground">Aulas deste módulo</h2>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {siblings.map((ep) => (
-                <Link
-                  key={ep.id}
-                  to="/aula/$lessonId"
-                  params={{ lessonId: ep.id }}
-                  className={`flex items-center justify-between rounded-xl border p-3.5 transition-colors ${
-                    ep.id === lesson.id
-                      ? "border-ocean-glow bg-primary/15 text-foreground"
-                      : "border-border bg-card hover:border-ocean-glow/50"
-                  }`}
-                >
-                  <div className="min-w-0 pr-2">
-                    <p className="truncate text-sm font-semibold">{ep.title}</p>
-                    <p className="text-xs text-muted-foreground">{ep.bible_verse_ref}</p>
-                  </div>
-                  <span className="shrink-0 text-xs text-ocean-glow">+{ep.xp_reward} XP</span>
-                </Link>
-              ))}
-            </div>
-          </div>
+  
         </div>
 
         {/* Right: Timestamped Notes + PDF Export */}
-        <aside className="flex flex-col rounded-2xl border border-border bg-card p-5">
+        <aside className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold text-foreground">Assistente de Anotações</h2>
@@ -539,6 +516,7 @@ function LessonPage() {
               onChange={(e) => setNoteText(e.target.value)}
               placeholder={user ? "Escreva sua reflexão ou revelação sobre este trecho..." : "Entre na sua conta para fazer anotações."}
               rows={3}
+              className="text-base sm:text-sm"
               disabled={!user}
             />
             <Button type="submit" disabled={!user || savingNote || !noteText.trim()} className="w-full gap-1.5">
@@ -547,7 +525,7 @@ function LessonPage() {
             </Button>
           </form>
 
-          <div className="mt-5 flex-1 space-y-2.5 overflow-y-auto max-h-[460px] pr-1">
+          <div className="mt-5 flex-1 space-y-2.5 overflow-y-auto max-h-[360px] pr-1 sm:max-h-[460px]">
             {notes.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
                 Suas anotações aparecerão aqui. Ao clicar no minuto, o vídeo volta exatamente para aquele ponto.
@@ -559,7 +537,7 @@ function LessonPage() {
                     <button
                       type="button"
                       onClick={() => playerRef.current?.seekTo(n.timestamp_seconds)}
-                      className="inline-flex items-center gap-1 rounded-full bg-primary/20 px-2.5 py-0.5 text-xs font-semibold text-ocean-glow hover:bg-primary/35 transition-colors"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary/20 px-3 text-xs font-semibold text-ocean-glow transition-colors hover:bg-primary/35"
                     >
                       <Sparkles className="h-3 w-3" />
                       {formatTimestamp(n.timestamp_seconds)}
@@ -567,7 +545,7 @@ function LessonPage() {
                     <button
                       type="button"
                       onClick={() => void handleDeleteNote(n.id)}
-                      className="text-muted-foreground hover:text-destructive"
+                      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-secondary hover:text-destructive"
                       aria-label="Excluir anotação"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -579,6 +557,30 @@ function LessonPage() {
             )}
           </div>
         </aside>
+        {/* Episodes in same series */}
+          <div className="space-y-3 lg:col-span-2 lg:col-start-1">
+            <h2 className="text-lg font-bold text-foreground">Aulas deste módulo</h2>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {siblings.map((ep) => (
+                <Link
+                  key={ep.id}
+                  to="/aula/$lessonId"
+                  params={{ lessonId: ep.id }}
+                  className={`flex items-center justify-between rounded-xl border p-3.5 transition-colors ${
+                    ep.id === lesson.id
+                      ? "border-ocean-glow bg-primary/15 text-foreground"
+                      : "border-border bg-card hover:border-ocean-glow/50"
+                  }`}
+                >
+                  <div className="min-w-0 pr-2">
+                    <p className="truncate text-sm font-semibold">{ep.title}</p>
+                    <p className="text-xs text-muted-foreground">{ep.bible_verse_ref}</p>
+                  </div>
+                  <span className="shrink-0 text-xs text-ocean-glow">+{ep.xp_reward} XP</span>
+                </Link>
+              ))}
+            </div>
+          </div>
       </div>
     </div>
   );
