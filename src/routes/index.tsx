@@ -70,27 +70,6 @@ function Index() {
     if (showHowItWorks) howItWorksRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [showHowItWorks]);
 
-  useEffect(() => {
-    const cards = Array.from(document.querySelectorAll<HTMLElement>(".catalog-reveal:not(.is-visible)"));
-    if (!("IntersectionObserver" in window)) {
-      cards.forEach((card) => card.classList.add("is-visible"));
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          (entry.target as HTMLElement).classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: "0px 0px 36px 0px" });
-    cards.forEach((card, index) => {
-      card.style.transitionDelay = String((index % 6) * 65) + "ms";
-      observer.observe(card);
-    });
-    return () => observer.disconnect();
-  }, [catalog]);
-
   const { data: catalog, isLoading } = useQuery({
     queryKey: ["catalog"],
     queryFn: async () => {
@@ -114,6 +93,27 @@ function Index() {
       return data ?? [];
     },
   });
+
+  useEffect(() => {
+    const cards = Array.from(document.querySelectorAll<HTMLElement>(".catalog-reveal:not(.is-visible)"));
+    if (!("IntersectionObserver" in window)) {
+      cards.forEach((card) => card.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          (entry.target as HTMLElement).classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px 36px 0px" });
+    cards.forEach((card, index) => {
+      card.style.transitionDelay = String((index % 6) * 65) + "ms";
+      observer.observe(card);
+    });
+    return () => observer.disconnect();
+  }, [catalog]);
 
   const seriesList = catalog?.series ?? [];
   const lessonsList = catalog?.lessons ?? [];
