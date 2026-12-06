@@ -64,7 +64,7 @@ function loadYouTubeApi(): Promise<void> {
 }
 
 export const YouTubeStudyPlayer = forwardRef<YouTubePlayerHandle, YouTubeStudyPlayerProps>(
-  function YouTubeStudyPlayer({ videoId, initialSeconds = 0, onTimeUpdate, onEnded }, ref) {
+  function YouTubeStudyPlayer({ videoId, initialSeconds = 0, onTimeUpdate, onPause, onEnded }, ref) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const playerRef = useRef<YTPlayerInstance | null>(null);
     const onTimeUpdateRef = useRef(onTimeUpdate);
