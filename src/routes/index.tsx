@@ -17,9 +17,9 @@ const schoolProfile = {
   bio: "Me converti aos 18 anos e sirvo como pastor desde 2019. Criei a Escola Oceano Profundo de Deus com um propósito: levar a Palavra de Deus de forma simples, ajudando cada pessoa a conhecer a profundidade das Escrituras e a viver seus ensinamentos no dia a dia.",
 };
 const sampleTestimonials = [
-  { quote: "As aulas me ajudaram a compreender passagens que eu lia sem perceber toda a riqueza da Palavra.", author: "Nome do aluno", context: "Aluno(a) da Escola" },
-  { quote: "Poder anotar durante a aula e voltar ao ponto certo deixou meu estudo mais tranquilo e organizado.", author: "Nome do aluno", context: "Aluno(a) da Escola" },
-  { quote: "A plataforma me incentiva a seguir firme. Cada série concluída é uma alegria na minha caminhada.", author: "Nome do aluno", context: "Aluno(a) da Escola" },
+  { quote: "As aulas me ajudaram a compreender passagens que eu lia sem perceber toda a riqueza da Palavra.", author: "Ana", context: "Relato ilustrativo" },
+  { quote: "Poder anotar durante a aula e voltar ao ponto certo deixou meu estudo mais tranquilo e organizado.", author: "João", context: "Relato ilustrativo" },
+  { quote: "A plataforma me incentiva a seguir firme. Cada série concluída é uma alegria na minha caminhada.", author: "Mariana", context: "Relato ilustrativo" },
 ];
 const faqItems = [
   { question: "É gratuito?", answer: "Sim. O acesso aos estudos disponíveis é gratuito. Você pode criar uma conta sem custo para acompanhar sua jornada." },
