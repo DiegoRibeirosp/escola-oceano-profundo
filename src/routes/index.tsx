@@ -70,6 +70,27 @@ function Index() {
     if (showHowItWorks) howItWorksRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [showHowItWorks]);
 
+  useEffect(() => {
+    const cards = Array.from(document.querySelectorAll<HTMLElement>(".catalog-reveal:not(.is-visible)"));
+    if (!("IntersectionObserver" in window)) {
+      cards.forEach((card) => card.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          (entry.target as HTMLElement).classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px 36px 0px" });
+    cards.forEach((card, index) => {
+      card.style.transitionDelay = String((index % 6) * 65) + "ms";
+      observer.observe(card);
+    });
+    return () => observer.disconnect();
+  }, [catalog]);
+
   const { data: catalog, isLoading } = useQuery({
     queryKey: ["catalog"],
     queryFn: async () => {
@@ -239,7 +260,8 @@ function Index() {
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ocean-deep via-ocean-deep/85 to-ocean-deep/35" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-transparent to-ocean-deep/30" />
         <div aria-hidden="true" className="ocean-wave-layer pointer-events-none absolute" />
-        <div aria-hidden="true" className="ocean-light-shaft pointer-events-none absolute -inset-x-1/4 -inset-y-1/2" />\n        <div aria-hidden="true" className="ocean-bubbles">{[0,1,2,3,4,5,6,7].map((n) => <i key={n} style={{ "--bubble-index": n } as CSSProperties} />)}</div>
+        <div aria-hidden="true" className="ocean-light-shaft pointer-events-none absolute -inset-x-1/4 -inset-y-1/2" />
+        <div aria-hidden="true" className="ocean-bubbles">{[0,1,2,3,4,5,6,7].map((n) => <i key={n} style={{ "--bubble-index": n } as CSSProperties} />)}</div>
         <div className="pointer-events-none absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-primary/20 blur-3xl ocean-float" />
         <div className="pointer-events-none absolute -bottom-24 right-1/4 h-80 w-80 rounded-full bg-ocean-glow/15 blur-3xl ocean-pulse" />
 
