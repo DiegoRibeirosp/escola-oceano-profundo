@@ -242,3 +242,62 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* App-like motion system: keep animation to compositor-friendly transform and opacity. */
+@keyframes appPageEnter { from { opacity: 0; transform: translate3d(12px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes heroWordEnter { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes bubbleRise { 0% { opacity: 0; transform: translate3d(0, 20px, 0) scale(.75); } 20% { opacity: .55; } 100% { opacity: 0; transform: translate3d(0, -105vh, 0) scale(1.12); } }
+@keyframes splashLogoIn { 0% { opacity: 0; transform: translate3d(0, 22px, 0) scale(.82); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes shimmerSweep { from { transform: translate3d(-120%, 0, 0); } to { transform: translate3d(120%, 0, 0); } }
+@keyframes goldGlow { 0%,100% { opacity: .62; transform: scale(.98); } 50% { opacity: 1; transform: scale(1.025); } }
+@keyframes medalTurn { from { transform: rotateY(0deg) scale(.88); opacity: .2; } to { transform: rotateY(360deg) scale(1); opacity: 1; } }
+@keyframes confettiDrift { 0% { opacity: 0; transform: translate3d(0,-12px,0) rotate(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate3d(var(--confetti-x), 70px, 0) rotate(220deg); } }
+@keyframes tapRipple { from { opacity: .24; transform: translate(-50%,-50%) scale(.08); } to { opacity: 0; transform: translate(-50%,-50%) scale(1); } }
+
+.app-page-transition { animation: appPageEnter 240ms cubic-bezier(.2,.75,.25,1) both; }
+.ocean-splash { position: fixed; z-index: 100; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, #0F4C5C 0%, #0A1B33 58%); animation: splashFadeOut 300ms ease 1.2s forwards; }
+@keyframes splashFadeOut { to { opacity: 0; visibility: hidden; } }
+.splash-logo { width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 0 45px rgba(212,168,87,.22); animation: splashLogoIn 780ms cubic-bezier(.16,1,.3,1) both; }
+.splash-bubbles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.splash-bubbles i { position: absolute; bottom: -24px; left: calc(7% + var(--bubble-index) * 12%); width: calc(5px + mod(var(--bubble-index), 3) * 2px); aspect-ratio: 1; border: 1px solid rgba(159,220,225,.48); border-radius: 50%; animation: bubbleRise 2.8s ease-in infinite; animation-delay: calc(var(--bubble-index) * -310ms); }
+
+.ocean-bubbles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ocean-bubbles i { position: absolute; bottom: -20px; left: calc(4% + var(--bubble-index) * 11%); width: 5px; height: 5px; border: 1px solid rgba(159,220,225,.45); border-radius: 50%; animation: bubbleRise 12s ease-in infinite; animation-delay: calc(var(--bubble-index) * -1.4s); }
+.hero-word { display: inline-block; opacity: 0; animation: heroWordEnter 650ms cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--word-index) * 120ms + 120ms); }
+.gold-cta-glow { position: relative; isolation: isolate; overflow: hidden; animation: goldGlow 3.6s ease-in-out infinite; }
+.gold-cta-glow::after { content: ""; position: absolute; z-index: -1; inset: -60%; border-radius: 50%; background: rgba(255,255,255,.2); opacity: 0; transform: scale(.08); pointer-events: none; }
+.gold-cta-glow:active::after, .ripple-button:active::after { animation: tapRipple 420ms ease-out; }
+.ripple-button { position: relative; isolation: isolate; overflow: hidden; }
+.ripple-button::after { content: ""; position: absolute; z-index: -1; top: 50%; left: 50%; width: 180%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,255,255,.18); opacity: 0; transform: translate(-50%,-50%) scale(.08); pointer-events: none; }
+.catalog-scroller { scroll-snap-type: x mandatory; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; overscroll-behavior-inline: contain; }
+.catalog-reveal { opacity: 0; transform: translate3d(0, 16px, 0); transition: opacity 420ms ease, transform 420ms cubic-bezier(.16,1,.3,1); }
+.catalog-reveal.is-visible { opacity: 1; transform: translate3d(0,0,0); }
+.ocean-card-hover:active { transform: scale(.98); }
+.progress-fill { width: 100%; height: 100%; transform: scaleX(var(--progress, 0)); transform-origin: left center; transition: transform 700ms cubic-bezier(.16,1,.3,1); }
+.skeleton-shimmer { position: relative; overflow: hidden; }
+.skeleton-shimmer::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.1) 50%, transparent 80%); transform: translate3d(-120%,0,0); animation: shimmerSweep 1.8s ease-in-out infinite; }
+.medal-coin { transform-style: preserve-3d; }
+.medal-celebration .celebration-medal { animation: medalTurn 950ms cubic-bezier(.16,1,.3,1) both; }
+.celebration-particles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.celebration-particles i { position: absolute; top: 0; left: calc(8% + var(--confetti-index) * 8%); width: 6px; height: 9px; border-radius: 2px; background: var(--confetti-color); animation: confettiDrift 1.4s ease-out both; animation-delay: calc(var(--confetti-index) * 45ms); }
+.certificate-reveal { animation: rewardPop 650ms cubic-bezier(.16,1,.3,1) both; }
+
+.mobile-bottom-nav { position: fixed; z-index: 45; inset-inline: 0; bottom: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding: 8px 8px max(8px, env(safe-area-inset-bottom)); border-top: 1px solid rgba(159,179,200,.16); background: rgba(10,27,51,.94); backdrop-filter: blur(18px); }
+.mobile-nav-indicator { position: absolute; left: 0; top: 0; width: 25%; height: 2px; background: #D4A857; box-shadow: 0 0 14px rgba(212,168,87,.6); transition: transform 260ms cubic-bezier(.16,1,.3,1); }
+.mobile-bottom-nav:has(.mobile-nav-item:nth-of-type(2).active) .mobile-nav-indicator { transform: translateX(100%); }
+.mobile-bottom-nav:has(.mobile-nav-item:nth-of-type(3).active) .mobile-nav-indicator { transform: translateX(200%); }
+.mobile-bottom-nav:has(.mobile-nav-item:nth-of-type(4).active) .mobile-nav-indicator { transform: translateX(300%); }
+.mobile-nav-item { position: relative; display: flex; min-height: 48px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; color: #9FB3C8; font-size: 10px; font-weight: 600; transition: color 220ms ease, transform 220ms ease; }
+.mobile-nav-item svg { width: 19px; height: 19px; transition: transform 220ms ease; }
+.mobile-nav-item.active { color: #D4A857; }
+.mobile-nav-item.active svg { transform: translateY(-2px) scale(1.08); }
+.install-app-banner { position: fixed; z-index: 48; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); left: 12px; display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid rgba(212,168,87,.28); border-radius: 18px; background: rgba(10,27,51,.96); box-shadow: 0 18px 45px rgba(0,0,0,.35); animation: rewardPop 320ms cubic-bezier(.16,1,.3,1) both; }
+@media (min-width: 768px) { .install-app-banner { right: 24px; bottom: 24px; left: auto; width: min(440px,calc(100vw - 48px)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-page-transition, .ocean-splash, .splash-logo, .splash-bubbles i, .ocean-bubbles i, .hero-word, .gold-cta-glow, .skeleton-shimmer::after, .medal-celebration .celebration-medal, .certificate-reveal { animation: none !important; }
+  .ocean-splash { display: none; }
+  .catalog-reveal { opacity: 1; transform: none; transition: none; }
+  .mobile-nav-indicator, .mobile-nav-item, .mobile-nav-item svg { transition: none; }
+}
