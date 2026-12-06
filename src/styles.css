@@ -336,3 +336,29 @@
 @media (prefers-reduced-motion: reduce) {
   .ocean-global-bg::before, .ocean-global-bg::after { animation: none !important; }
 }
+
+/* Bubbles drifting slowly through the entire app background. */
+@keyframes oceanBubbleRise {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(.72); }
+  14% { opacity: .38; }
+  52% { opacity: .5; transform: translate3d(var(--bubble-sway, 12px), -48vh, 0) scale(1); }
+  88% { opacity: .3; }
+  100% { opacity: 0; transform: translate3d(calc(var(--bubble-sway, 12px) * -1), -108vh, 0) scale(.84); }
+}
+.ocean-global-bubbles { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
+.ocean-global-bubbles i {
+  position: absolute;
+  bottom: -18px;
+  left: calc(3% + var(--bubble-index) * 8%);
+  width: var(--bubble-size, 6px);
+  height: var(--bubble-size, 6px);
+  border: 1px solid rgba(178, 235, 230, .38);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgba(242,246,250,.42), rgba(104,199,200,.08) 52%, transparent 74%);
+  box-shadow: inset 0 0 4px rgba(159,220,225,.28), 0 0 8px rgba(104,199,200,.12);
+  animation: oceanBubbleRise var(--bubble-duration, 20s) ease-in infinite;
+  animation-delay: var(--bubble-delay, 0s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocean-global-bubbles i { animation: none !important; opacity: 0 !important; }
+}
