@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Escola Oceano Profundo de Deus — Estudo Bíblico Online</title>
+  <desc id="desc">Estudo bíblico em vídeo com anotações e certificados.</desc>
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A1B33"/><stop offset=".58" stop-color="#0F4C5C"/><stop offset="1" stop-color="#0A1B33"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#68C7C8" stop-opacity=".22"/><stop offset="1" stop-color="#68C7C8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F0D08B"/><stop offset="1" stop-color="#D4A857"/></linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sea)"/>
+  <ellipse cx="990" cy="130" rx="420" ry="340" fill="url(#glow)"/>
+  <path d="M0 466c160-58 256-56 396 0s242 56 382 0 262-62 422 0v164H0z" fill="#061326" fill-opacity=".38"/>
+  <g fill="none" stroke="#68C7C8" stroke-opacity=".22" stroke-width="2">
+    <path d="M-20 480c105-40 190-40 295 0s190 40 295 0 190-40 295 0 190 40 355 0"/>
+    <path d="M-20 524c105-40 190-40 295 0s190 40 295 0 190-40 295 0 190 40 355 0"/>
+    <path d="M-20 568c105-40 190-40 295 0s190 40 295 0 190-40 295 0 190 40 355 0"/>
+  </g>
+  <g transform="translate(105 225) scale(3.2)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="20" cy="20" r="19" stroke="#D4A857" stroke-opacity=".55" stroke-width=".7"/>
+    <path d="M11 13.5c3.5-1.8 6.5-1.2 9 1.1 2.5-2.3 5.5-2.9 9-1.1v6.8c-3.5-1.8-6.5-1.2-9 1.1-2.5-2.3-5.5-2.9-9-1.1z" stroke="url(#gold)" stroke-width="1.5"/>
+    <path d="M7 23.5c3-2.2 6-2.2 9 0s6 2.2 9 0 6-2.2 9 0M7 29c3-2.2 6-2.2 9 0s6 2.2 9 0 6-2.2 9 0" stroke="#68C7C8" stroke-width="1.8"/>
+  </g>
+  <text x="300" y="190" fill="#D4A857" font-family="Inter,Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="4">ESCOLA OCEANO PROFUNDO DE DEUS</text>
+  <text x="300" y="285" fill="#F2F6FA" font-family="Georgia,'Times New Roman',serif" font-size="62" font-weight="700">Estudo Bíblico Online</text>
+  <text x="300" y="365" fill="#F2F6FA" font-family="Georgia,'Times New Roman',serif" font-size="58" font-weight="700">com Certificado</text>
+  <rect x="300" y="405" width="105" height="4" rx="2" fill="url(#gold)"/>
+  <text x="300" y="460" fill="#C5D5E3" font-family="Inter,Arial,sans-serif" font-size="24">Vídeos • Anotações no minuto da aula • Certificados</text>
+  <text x="300" y="520" fill="#68C7C8" font-family="Inter,Arial,sans-serif" font-size="20" letter-spacing="1">Mergulhe na Palavra</text>
+</svg>
