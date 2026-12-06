@@ -817,7 +817,7 @@ function Index() {
       <footer id="contato" className="mt-20 border-t border-border/70 bg-gradient-to-b from-ocean-deep/20 to-ocean-deep/70">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr]">
           <div>
-            <div className="flex items-center gap-2 text-foreground"><span className="brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl p-1"><img src="/logo-escola.svg" alt="" className="h-full w-full rounded-xl object-cover" /></span><span className="font-display text-lg font-semibold">Escola Oceano Profundo de Deus</span></div>
+            <div className="flex items-center gap-2 text-foreground"><span className="brand-mark flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl p-0"><img src="/logo-escola.svg" alt="" className="h-full w-full rounded-xl object-cover" /></span><span className="font-display text-lg font-semibold">Escola Oceano Profundo de Deus</span></div>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">Aprenda a Palavra com calma, profundidade e esperança.</p>
           </div>
           <div>
