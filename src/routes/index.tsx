@@ -68,13 +68,15 @@ function Index() {
     ? lessonsList.find((l) => l.series_id === featuredSeries.id)
     : undefined;
 
-  const continueWatching = (progressRows ?? [])
+  const resumableItems = (progressRows ?? [])
     .filter((p) => !p.completed && p.watched_seconds > 0)
     .map((p) => ({
       progress: p,
       lesson: lessonsList.find((l) => l.id === p.lesson_id),
     }))
-    .filter((item): item is { progress: NonNullable<typeof item.progress>; lesson: NonNullable<typeof item.lesson> } => Boolean(item.lesson) && !podcastLessons.some((podcast) => podcast.id === item.lesson!.id));
+    .filter((item): item is { progress: NonNullable<typeof item.progress>; lesson: NonNullable<typeof item.lesson> } => Boolean(item.lesson));
+  const continueWatching = resumableItems.filter(({ lesson }) => !podcastLessons.some((podcast) => podcast.id === lesson.id));
+  const continueListening = resumableItems.filter(({ lesson }) => podcastLessons.some((podcast) => podcast.id === lesson.id));
 
   const normalizedSearch = searchText.trim().toLocaleLowerCase("pt-BR");
   const visibleCourseSeries = courseSeriesList.filter((series) => {
@@ -86,6 +88,9 @@ function Index() {
     !normalizedSearch || `${podcast.title} ${podcast.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
   );
   const visibleContinueWatching = continueWatching.filter(({ lesson }) =>
+    !normalizedSearch || `${lesson.title} ${lesson.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
+  );
+  const visibleContinueListening = continueListening.filter(({ lesson }) =>
     !normalizedSearch || `${lesson.title} ${lesson.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
   );
 
@@ -219,6 +224,62 @@ function Index() {
                     <div className="p-3.5">
                       <h3 className="line-clamp-1 text-sm font-semibold text-foreground">{lesson.title}</h3>
                       <p className="mt-1 text-xs text-muted-foreground">{lesson.bible_verse_ref}</p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {contentFilter !== "studies" && visibleContinueListening.length > 0 && (
+          <section aria-label="Continuar ouvindo podcasts" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+            <div className="mb-4 flex items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ocean-glow">Sua escuta continua</p>
+                <h2 className="mt-1 flex items-center gap-2 text-xl font-bold text-foreground sm:text-2xl">
+                  <Headphones className="h-5 w-5 text-ocean-glow" />
+                  Continuar ouvindo
+                </h2>
+              </div>
+              <span className="text-xs text-muted-foreground">{visibleContinueListening.length} em andamento</span>
+            </div>
+            <div className="flex gap-4 overflow-x-auto pb-3">
+              {visibleContinueListening.map(({ lesson, progress }) => {
+                const duration = Math.max(1, progress.duration_seconds || lesson.duration_seconds);
+                const pct = Math.min(100, Math.round((progress.watched_seconds / duration) * 100));
+                return (
+                  <Link
+                    key={lesson.id}
+                    to="/aula/$lessonId"
+                    params={{ lessonId: lesson.id }}
+                    aria-label={`Continuar ouvindo ${lesson.title}`}
+                    className="group relative w-72 shrink-0 overflow-hidden rounded-2xl border border-ocean-glow/20 bg-card ocean-card-hover"
+                  >
+                    <div className="relative aspect-video overflow-hidden bg-ocean-deep">
+                      <img
+                        src={getYouTubeThumbnail(lesson.youtube_id)}
+                        alt={`Capa de ${lesson.title}`}
+                        loading="lazy"
+                        className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-ocean-deep/90 via-transparent to-transparent" />
+                      <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-ocean-deep/75 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-ocean-glow backdrop-blur">
+                        Podcast
+                      </span>
+                      <span className="absolute bottom-3 left-3 rounded-md bg-ocean-deep/85 px-2 py-1 text-xs font-medium text-foreground backdrop-blur">
+                        Parou em {formatTimestamp(progress.watched_seconds)}
+                      </span>
+                      <span className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform group-hover:scale-110">
+                        <Play className="ml-0.5 h-4 w-4 fill-current" />
+                      </span>
+                    </div>
+                    <div className="h-1 w-full bg-secondary">
+                      <div className="h-full bg-ocean-glow transition-all duration-500" style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="p-3.5">
+                      <h3 className="line-clamp-1 text-sm font-semibold text-foreground transition-colors group-hover:text-ocean-glow">{lesson.title}</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">{pct}% ouvido</p>
                     </div>
                   </Link>
                 );
