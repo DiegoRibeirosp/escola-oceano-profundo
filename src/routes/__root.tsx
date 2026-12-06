@@ -8,8 +8,8 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
-import { Waves, Award, ShieldCheck, LogOut, Flame, Sparkles, User, Headphones } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Waves, Award, ShieldCheck, LogOut, Flame, Sparkles, User, Headphones, Menu, X } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -149,85 +149,63 @@ function RootComponent() {
 
 function TopNav() {
   const { user, profile, isAdmin, signOut } = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/60 bg-ocean-deep/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 group">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/20 text-ocean-glow ring-1 ring-ocean-glow/40 transition-transform duration-300 group-hover:scale-110">
+    <header className="sticky top-0 z-40 border-b border-border/60 bg-ocean-deep/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6">
+        <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex min-w-0 items-center gap-2.5 group">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-ocean-glow ring-1 ring-ocean-glow/40 transition-transform duration-300 group-hover:scale-110">
             <Waves className="h-5 w-5" />
           </span>
-          <div className="leading-tight">
-            <span className="block font-display text-sm sm:text-base font-bold tracking-tight text-foreground">
+          <div className="min-w-0 leading-tight">
+            <span className="block truncate font-display text-sm font-bold tracking-tight text-foreground sm:text-base">
               Escola Oceano Profundo
             </span>
-            <span className="hidden sm:block text-[11px] uppercase tracking-[0.18em] text-ocean-glow/85">
-              de Deus
-            </span>
+            <span className="hidden sm:block text-[11px] uppercase tracking-[0.18em] text-ocean-glow/85">de Deus</span>
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1 sm:gap-2">
-          <Link
-            to="/"
-            className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"
-          >
-            Catálogo
-          </Link>
-          <a
-            href="/#podcasts"
-            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
-          >
-            <Headphones className="h-4 w-4" />
-            <span className="hidden sm:inline">Podcasts</span>
-          </a>
-          <Link
-            to="/conquistas"
-            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"
-          >
-            <Award className="h-4 w-4" />
-            <span className="hidden sm:inline">Conquistas</span>
-          </Link>
-          {isAdmin && (
-            <Link
-              to="/admin"
-              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"
-            >
-              <ShieldCheck className="h-4 w-4" />
-              <span className="hidden sm:inline">Admin</span>
-            </Link>
-          )}
+        <nav className="hidden items-center gap-1 sm:gap-2 md:flex" aria-label="Navegação principal">
+          <Link to="/" className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow">Catálogo</Link>
+          <a href="/#podcasts" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"><Headphones className="h-4 w-4" /><span>Podcasts</span></a>
+          <Link to="/conquistas" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"><Award className="h-4 w-4" /><span>Conquistas</span></Link>
+          {isAdmin && <Link to="/admin" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"><ShieldCheck className="h-4 w-4" /><span>Admin</span></Link>}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="hidden items-center gap-2 sm:gap-3 md:flex">
           {user && profile ? (
             <>
-              <div className="hidden md:flex items-center gap-3 rounded-full bg-secondary/70 px-3 py-1 text-xs font-medium ring-1 ring-border">
-                <span className="flex items-center gap-1 text-gold-reward" title="Sequência de dias">
-                  <Flame className="h-3.5 w-3.5 animate-pulse" />
-                  {profile.current_streak}d
-                </span>
-                <span className="flex items-center gap-1 text-ocean-glow" title="Pontos de estudo">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {profile.total_xp} XP
-                </span>
+              <div className="hidden items-center gap-3 rounded-full bg-secondary/70 px-3 py-1 text-xs font-medium ring-1 ring-border lg:flex">
+                <span className="flex items-center gap-1 text-gold-reward" title="Sequência de dias"><Flame className="h-3.5 w-3.5 animate-pulse" />{profile.current_streak}d</span>
+                <span className="flex items-center gap-1 text-ocean-glow" title="Pontos de estudo"><Sparkles className="h-3.5 w-3.5" />{profile.total_xp} XP</span>
               </div>
-              <span className="hidden lg:flex items-center gap-1.5 text-xs text-muted-foreground">
-                <User className="h-3.5 w-3.5" />
-                {profile.full_name || user.email}
-              </span>
-              <Button variant="ghost" size="sm" onClick={signOut} className="gap-1.5 text-muted-foreground hover:text-foreground">
-                <LogOut className="h-4 w-4" />
-                <span className="hidden sm:inline">Sair</span>
-              </Button>
+              <span className="hidden items-center gap-1.5 text-xs text-muted-foreground xl:flex"><User className="h-3.5 w-3.5" />{profile.full_name || user.email}</span>
+              <Button variant="ghost" size="sm" onClick={signOut} className="gap-1.5 text-muted-foreground hover:text-foreground"><LogOut className="h-4 w-4" /><span>Sair</span></Button>
             </>
-          ) : (
-            <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
-              <Link to="/auth">Entrar</Link>
-            </Button>
-          )}
+          ) : <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90"><Link to="/auth">Entrar</Link></Button>}
         </div>
+
+        <button
+          type="button"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card/70 text-foreground transition hover:border-ocean-glow/50 hover:bg-secondary md:hidden"
+          aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={mobileMenuOpen}
+          onClick={() => setMobileMenuOpen((open) => !open)}
+        >
+          {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
       </div>
+      {mobileMenuOpen && (
+        <nav className="space-y-1 border-t border-border/60 bg-background/95 px-3 py-3 shadow-xl md:hidden" aria-label="Menu móvel">
+          <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Waves className="h-4 w-4 text-ocean-glow" />Catálogo</Link>
+          <a href="/#podcasts" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Headphones className="h-4 w-4 text-ocean-glow" />Podcasts</a>
+          <Link to="/conquistas" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Award className="h-4 w-4 text-gold-reward" />Conquistas</Link>
+          {isAdmin && <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><ShieldCheck className="h-4 w-4 text-ocean-glow" />Administração</Link>}
+          {user && profile && <div className="flex items-center justify-between border-t border-border/60 px-3 pt-3 text-xs text-muted-foreground"><span className="truncate">{profile.full_name || user.email}</span><span className="shrink-0 text-ocean-glow">{profile.total_xp} XP</span></div>}
+          {user ? <Button variant="ghost" onClick={() => { setMobileMenuOpen(false); void signOut(); }} className="mt-1 min-h-11 w-full justify-start gap-3 px-3 text-muted-foreground"><LogOut className="h-4 w-4" />Sair</Button> : <Button asChild className="mt-2 min-h-11 w-full"><Link to="/auth" onClick={() => setMobileMenuOpen(false)}>Entrar na sua conta</Link></Button>}
+        </nav>
+      )}
     </header>
   );
 }
