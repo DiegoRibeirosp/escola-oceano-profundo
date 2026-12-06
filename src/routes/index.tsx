@@ -28,7 +28,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [searchText, setSearchText] = useState("");
   const [contentFilter, setContentFilter] = useState<"all" | "studies" | "podcasts">("all");
 
@@ -86,6 +86,7 @@ function Index() {
     const searchable = [series.title, series.subtitle, series.description, ...seriesLessons.flatMap((lesson) => [lesson.title, lesson.description, lesson.bible_verse_ref])].join(" ").toLocaleLowerCase("pt-BR");
     return !normalizedSearch || searchable.includes(normalizedSearch);
   });
+  const isEmptyCatalog = !isLoading && !normalizedSearch && courseSeriesList.length === 0 && podcastLessons.length === 0 && liveLessons.length === 0;
   const visiblePodcastLessons = podcastLessons.filter((podcast) =>
     !normalizedSearch || `${podcast.title} ${podcast.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
   );
@@ -127,25 +128,18 @@ function Index() {
 
           <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
             <Button asChild size="lg" className="min-h-12 w-full justify-center gap-2 bg-primary px-6 text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-250 hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto">
-              {featuredFirstLesson ? (
-                <Link to="/aula/$lessonId" params={{ lessonId: featuredFirstLesson.id }}>
-                  <Play className="h-5 w-5 fill-current" />
-                  Começar a estudar grátis
-                </Link>
-              ) : (
-                <a href="#catalogo">
-                  <Play className="h-5 w-5 fill-current" />
-                  Começar a estudar grátis
-                </a>
-              )}
+              <Link to="/auth" search={{ mode: "signup" }}>
+                <Play className="h-5 w-5 fill-current" />
+                Começar a estudar grátis
+              </Link>
             </Button>
             <a href="#como-funciona" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-ocean-glow/50 bg-ocean-deep/40 px-6 text-base font-medium text-foreground transition-all duration-250 hover:border-ocean-glow hover:bg-ocean-glow/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto">
               Ver como funciona
             </a>
           </div>
           <div className="mt-8 flex flex-wrap gap-2 text-xs text-foreground/85">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><BookOpen className="h-3.5 w-3.5 text-ocean-glow" /> {courseSeriesList.length} séries de estudo</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><Headphones className="h-3.5 w-3.5 text-ocean-glow" /> {podcastLessons.length} podcasts</span>
+            {courseSeriesList.length > 0 && <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><BookOpen className="h-3.5 w-3.5 text-ocean-glow" /> {courseSeriesList.length} séries de estudo</span>}
+            {podcastLessons.length > 0 && <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><Headphones className="h-3.5 w-3.5 text-ocean-glow" /> {podcastLessons.length} podcasts</span>}
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><Sparkles className="h-3.5 w-3.5 text-gold-reward" /> Aprenda no seu ritmo</span>
           </div>
         </div>
@@ -205,7 +199,17 @@ function Index() {
             </div>
           </div>
         </section>
-        {contentFilter !== "podcasts" && liveLessons.length > 0 && (
+        {isEmptyCatalog && (
+          <section aria-labelledby="catalog-empty-title" className="rounded-2xl border border-ocean-glow/25 bg-gradient-to-br from-secondary/35 via-card to-ocean-deep/60 px-6 py-10 text-center sm:px-10 sm:py-14">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-gold-reward/40 bg-gold-reward/10 text-gold-reward"><BookOpen className="h-6 w-6" /></div>
+            <h2 id="catalog-empty-title" className="mt-5 text-2xl font-semibold text-foreground">Novas séries em breve</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">Cadastre-se para ser avisado quando novos estudos estiverem disponíveis.</p>
+            <Button asChild className="mt-6 min-h-11 bg-primary text-primary-foreground hover:bg-primary/90">
+              <Link to="/auth" search={{ mode: "signup" }}>Cadastre-se para ser avisado</Link>
+            </Button>
+          </section>
+        )}
+        {!isEmptyCatalog && contentFilter !== "podcasts" && liveLessons.length > 0 && (
           <section aria-label="Transmissões ao vivo" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
             <div className="mb-4 flex items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-red-400"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />Transmissões da Escola</span>
@@ -369,7 +373,7 @@ function Index() {
 
                 {seriesLessons.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
-                    Nenhuma aula cadastrada neste módulo ainda.
+                    As aulas desta série estarão disponíveis em breve.
                   </p>
                 ) : (
                   <div className="flex gap-4 overflow-x-auto pb-3">
@@ -426,7 +430,7 @@ function Index() {
             );
           })
         ))}
-        {contentFilter !== "studies" && <section id="podcasts" className="scroll-mt-24">
+        {!isEmptyCatalog && contentFilter !== "studies" && <section id="podcasts" className="scroll-mt-24">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Ouça dentro do app</p>
@@ -440,18 +444,18 @@ function Index() {
                 Conversas e mensagens para ouvir com calma, sem sair da Escola.
               </p>
             </div>
-            <span className="rounded-full border border-ocean-glow/25 bg-ocean-glow/10 px-3 py-1 text-xs font-medium text-ocean-glow">
+            {podcastLessons.length > 0 && <span className="rounded-full border border-ocean-glow/25 bg-ocean-glow/10 px-3 py-1 text-xs font-medium text-ocean-glow">
               {podcastLessons.length} {podcastLessons.length === 1 ? "episódio" : "episódios"}
-            </span>
+            </span>}
           </div>
           {(normalizedSearch ? visiblePodcastLessons.length : podcastLessons.length) === 0 ? (
             <div className="rounded-2xl border border-dashed border-ocean-glow/30 bg-gradient-to-br from-primary/10 via-card to-card p-8 text-center sm:p-10">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-ocean-glow">
                 <Play className="h-6 w-6" />
               </div>
-              <h3 className="mt-4 text-lg font-semibold text-foreground">{normalizedSearch ? "Nenhum podcast encontrado" : "Seu espaço de podcasts está pronto"}</h3>
+              <h3 className="mt-4 text-lg font-semibold text-foreground">{normalizedSearch ? "Nenhum podcast encontrado" : "Novos podcasts em breve"}</h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                {normalizedSearch ? "Tente outro termo de busca." : "O administrador pode adicionar um link do YouTube no painel. A capa do episódio aparece automaticamente."}
+                {normalizedSearch ? "Tente outro termo de busca." : user && isAdmin ? "Adicione um link do YouTube no painel para publicar um episódio. A capa aparece automaticamente." : "Novos episódios estarão disponíveis em breve."}
               </p>
             </div>
           ) : (
