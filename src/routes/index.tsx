@@ -58,7 +58,9 @@ function Index() {
 
   const seriesList = catalog?.series ?? [];
   const lessonsList = catalog?.lessons ?? [];
-  const courseSeriesList = seriesList.filter((series) => series.title.trim().toLowerCase() !== "podcasts");
+  const liveSeries = seriesList.find((series) => series.title.trim().toLocaleLowerCase("pt-BR") === "ao vivo");
+  const liveLessons = lessonsList.filter((lesson) => lesson.series_id === liveSeries?.id);
+  const courseSeriesList = seriesList.filter((series) => !["podcasts", "ao vivo"].includes(series.title.trim().toLocaleLowerCase("pt-BR")));
   const podcastSeries = seriesList.find((series) => series.title.trim().toLowerCase() === "podcasts");
   const podcastLessons = lessonsList.filter((lesson) => lesson.series_id === podcastSeries?.id);
   const progressMap = new Map((progressRows ?? []).map((p) => [p.lesson_id, p]));
@@ -187,6 +189,29 @@ function Index() {
             </div>
           </div>
         </section>
+        {contentFilter !== "podcasts" && liveLessons.length > 0 && (
+          <section aria-label="Transmissões ao vivo" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-red-400"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />Transmissões da Escola</span>
+              <p className="text-xs text-muted-foreground">Abra a transmissão e participe do chat.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {liveLessons.map((lesson) => (
+                <Link key={lesson.id} to="/aula/$lessonId" params={{ lessonId: lesson.id }} className="group overflow-hidden rounded-2xl border border-red-500/20 bg-card transition hover:border-red-500/50 hover:shadow-lg hover:shadow-red-950/20">
+                  <div className="relative aspect-video overflow-hidden bg-ocean-deep">
+                    <img src={getYouTubeThumbnail(lesson.youtube_id)} alt={lesson.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />YouTube</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 p-4">
+                    <div className="min-w-0"><h3 className="truncate text-sm font-semibold text-foreground">{lesson.title}</h3><p className="mt-1 text-xs text-muted-foreground">Assista e comente</p></div>
+                    <span className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-red-600 px-4 text-xs font-semibold text-white">Entrar</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Continuar Assistindo */}
         {contentFilter !== "podcasts" && visibleContinueWatching.length > 0 && (
           <section>
