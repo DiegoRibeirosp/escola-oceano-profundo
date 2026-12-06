@@ -7,8 +7,8 @@ export interface NotePdfInput {
   lessonTitle: string;
   verseRef: string;
   verseText: string;
-  notes: Array<{ timestamp_seconds: number; content: string }>;
-  summary?: Array<{ timestamp_seconds: number; content: string }>;
+  notes: Array<{ timestamp_seconds: number; content: string; category?: string }>;
+  summary?: Array<{ timestamp_seconds: number; content: string; category?: string }>;
   references?: string[];
 }
 
@@ -59,10 +59,15 @@ export function exportNotesPdf(input: NotePdfInput): void {
     if (y + 18 > 280) { doc.addPage(); y = 20; }
     doc.setTextColor(12, 74, 110);
     doc.setFontSize(13);
-    doc.text("Resumo — Pontos principais", 16, y);
-    y += 8;
+    doc.text("Revisão das anotações", 16, y);
+    y += 5;
+    doc.setTextColor(100, 116, 139);
+    doc.setFontSize(8.5);
+    doc.text("Organizada por minuto e categoria a partir do que o aluno registrou.", 16, y);
+    y += 7;
     for (const [index, point] of input.summary.entries()) {
-      const lines = doc.splitTextToSize(point.content, pageWidth - 52);
+      const pointText = point.category ? `[${point.category}] ${point.content}` : point.content;
+      const lines = doc.splitTextToSize(pointText, pageWidth - 52);
       const neededHeight = Math.max(10, lines.length * 5 + 4);
       if (y + neededHeight > 280) { doc.addPage(); y = 20; }
       doc.setTextColor(14, 116, 144);
@@ -100,7 +105,8 @@ export function exportNotesPdf(input: NotePdfInput): void {
     doc.text("Nenhuma anotação registrada nesta aula.", 16, y);
   } else {
     for (const note of input.notes) {
-      const lines = doc.splitTextToSize(note.content, pageWidth - 52);
+      const noteText = note.category ? `[${note.category}] ${note.content}` : note.content;
+      const lines = doc.splitTextToSize(noteText, pageWidth - 52);
       const neededHeight = Math.max(10, lines.length * 5.5 + 4);
       if (y + neededHeight > 280) {
         doc.addPage();
