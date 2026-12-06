@@ -140,7 +140,22 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <div className="ocean-app-shell min-h-screen text-foreground flex flex-col">
-          <div className="ocean-global-bg" aria-hidden="true" />
+          <div className="ocean-global-bg" aria-hidden="true">
+            <div className="ocean-global-bubbles">
+              {Array.from({ length: 12 }, (_, index) => (
+                <i
+                  key={index}
+                  style={{
+                    "--bubble-index": index,
+                    "--bubble-size": `${4 + (index % 4) * 2}px`,
+                    "--bubble-duration": `${17 + (index * 7) % 12}s`,
+                    "--bubble-delay": `${-((index * 3) % 16)}s`,
+                    "--bubble-sway": index % 2 === 0 ? "14px" : "-16px",
+                  } as React.CSSProperties}
+                />
+              ))}
+            </div>
+          </div>
           <TopNav />
           <main className="flex-1 pb-20 md:pb-0">
             <AppAccessGate />
