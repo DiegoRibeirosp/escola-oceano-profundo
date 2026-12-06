@@ -31,19 +31,30 @@ function extractBibleReferences(text: string): string[] {
   return [...new Set((normalizedText.match(pattern) ?? []).map((ref) => ref.replace(/\s+/g, " ").trim()))];
 }
 
+
+type StudyNoteCategory = "Ponto principal" | "Dúvida" | "Aplicação prática" | "Oração";
+
+function parseStudyNote(content: string): { category: string; content: string } {
+  const match = content.match(/^\[(Ponto principal|Dúvida|Aplicação prática|Oração)\]\s*/i);
+  return match
+    ? { category: match[1], content: content.slice(match[0].length).trim() }
+    : { category: "Anotação livre", content: content.trim() };
+}
+
 function buildStudySummary(notes: Array<{ timestamp_seconds: number; content: string }>) {
   const seen = new Set<string>();
   const points = notes
     .filter((note) => note.content.trim())
     .sort((a, b) => a.timestamp_seconds - b.timestamp_seconds)
     .filter((note) => {
-      const key = note.content.trim().toLocaleLowerCase("pt-BR");
+      const parsed = parseStudyNote(note.content);
+      const key = `${parsed.category}:${parsed.content.toLocaleLowerCase("pt-BR")}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     })
     .slice(0, 6)
-    .map((note) => ({ timestamp_seconds: note.timestamp_seconds, content: note.content.trim() }));
+    .map((note) => ({ timestamp_seconds: note.timestamp_seconds, ...parseStudyNote(note.content) }));
   const references = extractBibleReferences(notes.map((note) => note.content).join(" "));
   return { points, references };
 }
@@ -77,6 +88,7 @@ function LessonPage() {
   const [currentSec, setCurrentSec] = useState(0);
   const currentSecRef = useRef(0);
   const [noteText, setNoteText] = useState("");
+  const [noteCategory, setNoteCategory] = useState<StudyNoteCategory>("Ponto principal");
   const [savingNote, setSavingNote] = useState(false);
   const [studySummary, setStudySummary] = useState<ReturnType<typeof buildStudySummary> | null>(null);
   const [rewardBanner, setRewardBanner] = useState<string | null>(null);
@@ -330,7 +342,7 @@ function LessonPage() {
         user_id: user.id,
         lesson_id: lessonId,
         timestamp_seconds: sec,
-        content: noteText.trim(),
+        content: `[${noteCategory}] ${noteText.trim()}`,
       });
       if (error) throw error;
       setNoteText("");
@@ -447,9 +459,9 @@ function LessonPage() {
         {/* Right: Timestamped Notes + PDF Export */}
         <aside className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-bold text-foreground">Assistente de Anotações</h2>
-              <p className="text-xs text-muted-foreground">Resumo organizado a partir das anotações feitas durante a aula.</p>
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold text-foreground">Caderno de Estudo Guiado</h2>
+              <p className="text-xs leading-relaxed text-muted-foreground">Organiza o que você anotar por minuto e categoria. Não ouve nem resume o vídeo sozinho.</p>
             </div>
             <Button
               size="sm"
@@ -462,7 +474,7 @@ function LessonPage() {
                   lessonTitle: lesson.title,
                   verseRef: lesson.bible_verse_ref,
                   verseText: lesson.bible_verse_text,
-                  notes,
+                  notes: notes.map((note) => ({ ...note, ...parseStudyNote(note.content) })),
                   summary: (studySummary ?? buildStudySummary(notes)).points,
                   references: [...new Set([lesson.bible_verse_ref, ...(studySummary ?? buildStudySummary(notes)).references].filter(Boolean))],
                 })
@@ -482,23 +494,24 @@ function LessonPage() {
             onClick={() => setStudySummary(buildStudySummary(notes))}
           >
             <Sparkles className="h-4 w-4 text-ocean-glow" />
-            Gerar resumo e referências bíblicas
+            Organizar minhas anotações
           </Button>
           {studySummary && (
             <div className="mt-3 space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
-              <h3 className="text-sm font-semibold text-foreground">Pontos principais</h3>
+              <h3 className="text-sm font-semibold text-foreground">Revisão das suas anotações</h3>
+              <p className="-mt-2 text-xs text-muted-foreground">Em ordem de tempo e baseada somente no que você registrou.</p>
               <ol className="space-y-2 text-sm text-muted-foreground">
                 {studySummary.points.map((point, index) => (
                   <li key={index} className="flex gap-2">
                     <span className="shrink-0 font-medium text-ocean-glow">{index + 1}.</span>
-                    <span><button type="button" className="mr-1 text-xs text-ocean-glow underline" onClick={() => playerRef.current?.seekTo(point.timestamp_seconds)}>{formatTimestamp(point.timestamp_seconds)}</button>{point.content}</span>
+                    <span><button type="button" className="mr-1 text-xs text-ocean-glow underline" onClick={() => playerRef.current?.seekTo(point.timestamp_seconds)}>{formatTimestamp(point.timestamp_seconds)}</button><span className="mr-1 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-foreground">{point.category}</span>{point.content}</span>
                   </li>
                 ))}
               </ol>
               <div className="border-t border-border/70 pt-2 text-xs">
                 <span className="font-semibold text-foreground">Referências encontradas: </span>
                 {[...new Set([lesson.bible_verse_ref, ...studySummary.references].filter(Boolean))].length ? [...new Set([lesson.bible_verse_ref, ...studySummary.references].filter(Boolean))].join(" · ") : "nenhuma referência citada nas anotações"}
-                <p className="mt-1 text-muted-foreground">As referências são detectadas do texto anotado e do versículo desta aula.</p>
+                <p className="mt-1 text-muted-foreground">Referências encontradas no que você anotou e no versículo cadastrado para esta aula.</p>
               </div>
             </div>
           )}
@@ -511,10 +524,23 @@ function LessonPage() {
               </span>
               <span>Salva com o minuto exato</span>
             </div>
+            <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
+              Tipo da anotação
+              <select
+                value={noteCategory}
+                onChange={(event) => setNoteCategory(event.target.value as StudyNoteCategory)}
+                className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-ocean-glow/70 focus:ring-2 focus:ring-ocean-glow/20"
+              >
+                <option value="Ponto principal">Ponto principal</option>
+                <option value="Dúvida">Dúvida</option>
+                <option value="Aplicação prática">Aplicação prática</option>
+                <option value="Oração">Oração</option>
+              </select>
+            </label>
             <Textarea
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
-              placeholder={user ? "Escreva sua reflexão ou revelação sobre este trecho..." : "Entre na sua conta para fazer anotações."}
+              placeholder={user ? "O que você aprendeu neste momento? Anote também o capítulo e versículo, se aparecerem." : "Entre na sua conta para fazer anotações."}
               rows={3}
               className="text-base sm:text-sm"
               disabled={!user}
@@ -528,7 +554,7 @@ function LessonPage() {
           <div className="mt-5 flex-1 space-y-2.5 overflow-y-auto max-h-[360px] pr-1 sm:max-h-[460px]">
             {notes.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                Suas anotações aparecerão aqui. Ao clicar no minuto, o vídeo volta exatamente para aquele ponto.
+                Comece registrando o ponto principal, uma dúvida, uma aplicação prática ou uma oração. Anote também o livro, capítulo e versículo quando forem mencionados.
               </p>
             ) : (
               notes.map((n) => (
@@ -551,7 +577,7 @@ function LessonPage() {
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{n.content}</p>
+                  {(() => { const parsed = parseStudyNote(n.content); return (<><span className="inline-flex rounded-full bg-secondary px-2 py-1 text-[10px] font-semibold text-ocean-glow">{parsed.category}</span><p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{parsed.content}</p></>); })()}
                 </div>
               ))
             )}
