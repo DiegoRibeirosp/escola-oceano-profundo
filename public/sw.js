@@ -1,4 +1,4 @@
-const CACHE_NAME = "oceano-shell-v2";
+const CACHE_NAME = "oceano-shell-v3";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/logo-escola.svg", "/pwa-icon-192.svg", "/pwa-icon-512.svg"];
 
 self.addEventListener("install", (event) => {
