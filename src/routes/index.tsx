@@ -1,11 +1,36 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, FileDown } from "lucide-react";
+import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, FileDown, UserRound, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp, getYouTubeThumbnail } from "@/lib/youtube";
 import { Button } from "@/components/ui/button";
+
+// Conteúdo institucional de exemplo: edite estas constantes para personalizar a página sem usar créditos do Lovable.
+const schoolProfile = {
+  name: "Pastor Diego Ribeiro",
+  age: "28 anos",
+  photoLabel: "Foto do Pastor Diego Ribeiro",
+  bio: "Tenho 28 anos, me converti aos 18 e sirvo como pastor desde 2019. Criei a Escola Oceano Profundo de Deus com um propósito: levar a Palavra de Deus de forma simples, ajudando cada pessoa a conhecer a profundidade das Escrituras e a viver seus ensinamentos no dia a dia.",
+};
+const sampleTestimonials = [
+  { quote: "As aulas me ajudaram a compreender passagens que eu lia sem perceber toda a riqueza da Palavra.", author: "Nome do aluno", context: "Aluno(a) da Escola" },
+  { quote: "Poder anotar durante a aula e voltar ao ponto certo deixou meu estudo mais tranquilo e organizado.", author: "Nome do aluno", context: "Aluno(a) da Escola" },
+  { quote: "A plataforma me incentiva a seguir firme. Cada série concluída é uma alegria na minha caminhada.", author: "Nome do aluno", context: "Aluno(a) da Escola" },
+];
+const faqItems = [
+  { question: "É gratuito?", answer: "Sim. O acesso aos estudos disponíveis é gratuito. Você pode criar uma conta sem custo para acompanhar sua jornada." },
+  { question: "Preciso fazer cadastro?", answer: "Sim. O cadastro gratuito é necessário para entrar no app, salvar o progresso das aulas e guardar suas anotações." },
+  { question: "Como funciona o certificado?", answer: "Ao concluir todas as aulas de uma série, você libera um certificado digital em PDF para guardar e compartilhar." },
+  { question: "Funciona no celular?", answer: "Sim. A Escola pode ser acessada pelo navegador do celular, com páginas adaptadas para telas menores." },
+];
+const footerPlaceholders = {
+  email: "[adicione o e-mail da escola]",
+  whatsapp: "[adicione o WhatsApp]",
+  instagram: "[adicione o perfil do Instagram]",
+  youtube: "[adicione o canal do YouTube]",
+};
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -548,6 +573,100 @@ function Index() {
           <p className="rounded-2xl border border-dashed border-border bg-card/40 p-8 text-center text-sm text-muted-foreground">Não encontramos conteúdo com “{searchText}”. Tente outra busca.</p>
         )}
       </div>
+      <section id="quem-somos" aria-labelledby="quem-somos-titulo" className="mx-auto mt-16 grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+        <div role="img" aria-label={schoolProfile.photoLabel} className="relative mx-auto flex aspect-[4/3] w-full max-w-lg items-center justify-center overflow-hidden rounded-3xl border border-ocean-glow/25 bg-gradient-to-br from-secondary via-ocean-deep to-background shadow-2xl">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,color-mix(in_oklab,var(--ocean-glow)_22%,transparent),transparent_58%)]" />
+          <div className="relative flex flex-col items-center text-center">
+            <div className="flex h-24 w-24 items-center justify-center rounded-full border border-gold-reward/35 bg-ocean-deep/70 text-gold-reward shadow-xl">
+              <UserRound aria-hidden="true" className="h-12 w-12" />
+            </div>
+            <span className="mt-4 rounded-full border border-white/10 bg-ocean-deep/70 px-3 py-1.5 text-xs text-muted-foreground">Espaço reservado para foto</span>
+          </div>
+          <span className="absolute bottom-4 left-4 rounded-full bg-ocean-deep/75 px-3 py-1.5 text-xs font-medium text-foreground/80">{schoolProfile.photoLabel}</span>
+        </div>
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Quem somos</p>
+          <h2 id="quem-somos-titulo" className="mt-2 text-3xl font-bold text-foreground sm:text-4xl">Uma escola para mergulhar na Palavra</h2>
+          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+            Nossa missão é aproximar pessoas da Bíblia por meio de estudos simples, acolhedores e cheios de significado, sem deixar de explorar a profundidade da Palavra de Deus.
+          </p>
+          <div className="mt-6 rounded-2xl border border-border/70 bg-card/70 p-5 sm:p-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-gold-reward">Uma mensagem do criador</p>
+            <h3 className="mt-2 text-xl font-semibold text-foreground">{schoolProfile.name}</h3>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{schoolProfile.bio}</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="depoimentos" aria-labelledby="depoimentos-titulo" className="mx-auto mt-16 max-w-7xl px-4 sm:px-6">
+        <div className="mb-7 max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Comunidade</p>
+          <h2 id="depoimentos-titulo" className="mt-2 text-3xl font-bold text-foreground sm:text-4xl">O que dizem os alunos</h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Estes são textos de exemplo. Personalize os depoimentos antes de apresentar experiências reais da comunidade.</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {sampleTestimonials.map((item, index) => (
+            <article key={index} className="rounded-2xl border border-border/70 bg-gradient-to-b from-secondary/35 to-card/80 p-5 sm:p-6">
+              <Quote aria-hidden="true" className="h-6 w-6 text-gold-reward" />
+              <p className="mt-4 min-h-20 text-sm leading-relaxed text-foreground/90">“{item.quote}”</p>
+              <div className="mt-5 border-t border-border/70 pt-4">
+                <p className="font-semibold text-foreground">{item.author}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{item.context}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="perguntas-frequentes" aria-labelledby="faq-titulo" className="mx-auto mt-16 max-w-4xl scroll-mt-24 px-4 sm:px-6">
+        <div className="mb-6 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Estamos aqui para ajudar</p>
+          <h2 id="faq-titulo" className="mt-2 text-3xl font-bold text-foreground sm:text-4xl">Perguntas frequentes</h2>
+        </div>
+        <div className="space-y-3">
+          {faqItems.map((item) => (
+            <details key={item.question} className="group rounded-2xl border border-border/70 bg-card/70 p-4 sm:p-5">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+                {item.question}
+                <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-ocean-glow transition-transform duration-200 group-open:rotate-180" />
+              </summary>
+              <p className="mt-3 max-w-3xl pr-8 text-sm leading-relaxed text-muted-foreground">{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <footer id="contato" className="mt-20 border-t border-border/70 bg-gradient-to-b from-ocean-deep/20 to-ocean-deep/70">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr]">
+          <div>
+            <div className="flex items-center gap-2 text-foreground"><span className="flex h-9 w-9 items-center justify-center rounded-xl border border-ocean-glow/25 bg-ocean-glow/10 text-ocean-glow"><BookOpen className="h-5 w-5" /></span><span className="font-display text-lg font-semibold">Escola Oceano Profundo de Deus</span></div>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">Aprenda a Palavra com calma, profundidade e esperança.</p>
+          </div>
+          <div>
+            <h2 className="font-semibold text-foreground">Fale com a escola</h2>
+            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+              <li className="flex items-center gap-2"><Mail aria-hidden="true" className="h-4 w-4 text-ocean-glow" />{footerPlaceholders.email}</li>
+              <li className="flex items-center gap-2"><MessageCircle aria-hidden="true" className="h-4 w-4 text-ocean-glow" />{footerPlaceholders.whatsapp}</li>
+            </ul>
+          </div>
+          <div>
+            <h2 className="font-semibold text-foreground">Acompanhe</h2>
+            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+              <li className="flex items-center gap-2"><Instagram aria-hidden="true" className="h-4 w-4 text-ocean-glow" />{footerPlaceholders.instagram}</li>
+              <li className="flex items-center gap-2"><Youtube aria-hidden="true" className="h-4 w-4 text-ocean-glow" />{footerPlaceholders.youtube}</li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-border/60">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 text-xs text-muted-foreground sm:px-6 md:flex-row md:items-center md:justify-between">
+            <p>© {new Date().getFullYear()} Escola Oceano Profundo de Deus. Feito com <Heart aria-label="amor" className="inline h-3.5 w-3.5 text-gold-reward" /> para estudar a Palavra.</p>
+            <nav aria-label="Informações legais" className="flex flex-wrap gap-x-5 gap-y-2">
+              <a href="/politica-de-privacidade" className="transition-colors hover:text-foreground">Política de Privacidade</a>
+              <a href="/termos-de-uso" className="transition-colors hover:text-foreground">Termos de Uso</a>
+            </nav>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
