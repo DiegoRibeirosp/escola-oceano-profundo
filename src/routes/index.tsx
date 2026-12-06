@@ -125,14 +125,14 @@ function Index() {
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             {featuredFirstLesson ? (
-              <Button asChild size="lg" className="gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/30 hover:bg-primary/90">
+              <Button asChild size="lg" className="min-h-11 w-full justify-center gap-2 bg-primary text-primary-foreground shadow-lg shadow-primary/30 hover:bg-primary/90 sm:w-auto">
                 <Link to="/aula/$lessonId" params={{ lessonId: featuredFirstLesson.id }}>
                   <Play className="h-5 w-5 fill-current" />
                   Assistir Agora
                 </Link>
               </Button>
             ) : null}
-            <Button asChild size="lg" variant="secondary" className="gap-2">
+            <Button asChild size="lg" variant="secondary" className="min-h-11 w-full justify-center gap-2 sm:w-auto">
               <Link to="/conquistas">
                 <Award className="h-5 w-5 text-gold-reward" />
                 Minhas Medalhas e Certificados
@@ -158,10 +158,10 @@ function Index() {
                 onChange={(event) => setSearchText(event.target.value)}
                 placeholder="Buscar séries, aulas ou podcasts..."
                 aria-label="Buscar séries, aulas ou podcasts"
-                className="h-11 w-full rounded-xl border border-border bg-card/80 pl-10 pr-10 text-sm text-foreground outline-none transition focus:border-ocean-glow/70 focus:ring-2 focus:ring-ocean-glow/20 placeholder:text-muted-foreground"
+                className="h-11 w-full rounded-xl border border-border bg-card/80 pl-10 pr-10 text-base text-foreground sm:text-sm outline-none transition focus:border-ocean-glow/70 focus:ring-2 focus:ring-ocean-glow/20 placeholder:text-muted-foreground"
               />
               {searchText && (
-                <button type="button" onClick={() => setSearchText("")} aria-label="Limpar busca" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition hover:bg-secondary hover:text-foreground">
+                <button type="button" onClick={() => setSearchText("")} aria-label="Limpar busca" className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground">
                   <X className="h-4 w-4" />
                 </button>
               )}
@@ -194,7 +194,7 @@ function Index() {
               <Clock className="h-5 w-5 text-ocean-glow" />
               Continuar assistindo
             </h2>
-            <div className="flex gap-4 overflow-x-auto pb-3">
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3">
               {visibleContinueWatching.map(({ lesson, progress }) => {
                 const pct = Math.min(
                   100,
@@ -205,7 +205,7 @@ function Index() {
                     key={lesson.id}
                     to="/aula/$lessonId"
                     params={{ lessonId: lesson.id }}
-                    className="group relative w-72 shrink-0 overflow-hidden rounded-xl border border-border bg-card ocean-card-hover"
+                    className="group relative w-[min(82vw,18rem)] shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-card ocean-card-hover"
                   >
                     <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                       <img
@@ -254,7 +254,7 @@ function Index() {
                     to="/aula/$lessonId"
                     params={{ lessonId: lesson.id }}
                     aria-label={`Continuar ouvindo ${lesson.title}`}
-                    className="group relative w-72 shrink-0 overflow-hidden rounded-2xl border border-ocean-glow/20 bg-card ocean-card-hover"
+                    className="group relative w-[min(82vw,18rem)] shrink-0 snap-start overflow-hidden rounded-2xl border border-ocean-glow/20 bg-card ocean-card-hover"
                   >
                     <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                       <img
@@ -412,7 +412,7 @@ function Index() {
               </p>
             </div>
           ) : (
-            <div className="flex gap-4 overflow-x-auto pb-4">
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4">
               {visiblePodcastLessons.map((podcast) => (
                 <Link
                   key={podcast.id}
