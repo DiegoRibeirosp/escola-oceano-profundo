@@ -62,7 +62,7 @@ function ConquistasPage() {
   const completedIds = data?.completedIds ?? new Set<string>();
 
   return (
-    <div className="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6 pb-20">
+    <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 pb-20 sm:px-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Jornada do Aluno</p>
         <h1 className="mt-1 text-3xl font-bold sm:text-4xl">Medalhas, Sequência e Certificados</h1>
@@ -90,7 +90,7 @@ function ConquistasPage() {
 
         <div className="rounded-2xl border border-border bg-card p-5">
           <div className="flex items-center gap-2 text-gold-reward">
-            <Award className="h-5 w-5" />
+            <Award className="h-7 w-7 drop-shadow-sm" />
             <span className="text-xs font-semibold uppercase tracking-wider">Medalhas</span>
           </div>
           <p className="mt-2 text-3xl font-bold">{data?.badges.length ?? 0}</p>
@@ -111,7 +111,7 @@ function ConquistasPage() {
             return (
               <div
                 key={series.id}
-                className={`flex flex-col justify-between rounded-2xl border p-5 transition-all ${
+                className={`flex flex-col justify-between rounded-2xl border p-5 shadow-lg shadow-black/10 transition-all duration-250 hover:-translate-y-1 ${
                   unlocked
                     ? "border-gold-reward/50 bg-gradient-to-b from-gold-reward/10 to-card"
                     : "border-border bg-card"
@@ -120,11 +120,11 @@ function ConquistasPage() {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                        unlocked ? "bg-gold-reward/20 text-gold-reward" : "bg-secondary text-muted-foreground"
-                      }`}
+                      className={`relative flex h-14 w-14 items-center justify-center rounded-full border shadow-inner ${
+                        unlocked ? "border-amber-100/70 bg-gradient-to-br from-amber-200 via-gold-reward to-amber-700 text-ocean-deep shadow-gold-reward/30" : "border-border bg-gradient-to-br from-secondary to-ocean-deep text-muted-foreground"
+                      }`} aria-label={unlocked ? "Medalha conquistada" : "Medalha bloqueada"}
                     >
-                      {unlocked ? <Award className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
+                      {unlocked ? <Award className="h-7 w-7 drop-shadow-sm" /> : <Lock className="h-5 w-5" />}
                     </span>
                     <span className="text-xs font-semibold text-muted-foreground">
                       {doneCount}/{sLessons.length} aulas ({pct}%)
