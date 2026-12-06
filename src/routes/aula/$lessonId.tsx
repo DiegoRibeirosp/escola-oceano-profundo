@@ -401,28 +401,34 @@ function LessonPage() {
       )}
 
       <div className="grid gap-8 lg:grid-cols-3">
-        {/* Left: Player + Verse + Actions */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="lg:col-span-3">
           {user ? null : (
-            <p className="rounded-xl border border-ocean-glow/25 bg-primary/10 px-4 py-3 text-sm text-muted-foreground">
+            <p className="mx-auto mb-4 max-w-4xl rounded-xl border border-ocean-glow/25 bg-primary/10 px-4 py-3 text-sm text-muted-foreground">
               Entre na sua conta para salvar seu progresso e retomar o vídeo depois.
             </p>
           )}
-          <YouTubeStudyPlayer
-            ref={playerRef}
-            videoId={lesson.youtube_id}
-            initialSeconds={progress?.watched_seconds ?? 0}
-            onTimeUpdate={handleTimeUpdate}
-            onPause={() => {
-              const player = playerRef.current;
-              void persistProgress(
-                player?.getCurrentTime() ?? currentSec,
-                player?.getDuration() ?? lesson.duration_seconds,
-                true,
-              );
-            }}
-            onEnded={triggerCompleteLesson}
-          />
+          <div className="mx-auto w-full">
+            <YouTubeStudyPlayer
+              ref={playerRef}
+              videoId={lesson.youtube_id}
+              initialSeconds={progress?.watched_seconds ?? 0}
+              onTimeUpdate={handleTimeUpdate}
+              onPause={() => {
+                const player = playerRef.current;
+                void persistProgress(
+                  player?.getCurrentTime() ?? currentSec,
+                  player?.getDuration() ?? lesson.duration_seconds,
+                  true,
+                );
+              }}
+              onEnded={triggerCompleteLesson}
+            />
+          </div>
+        </div>
+
+        {/* Lesson details */}
+        <div className="space-y-6 lg:col-span-2">
+
 
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
