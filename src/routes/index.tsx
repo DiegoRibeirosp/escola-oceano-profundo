@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones } from "lucide-react";
+import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, FileDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp, getYouTubeThumbnail } from "@/lib/youtube";
@@ -145,18 +145,67 @@ function Index() {
         </div>
       </section>
 
-      <section id="como-funciona" className="mx-auto grid max-w-7xl scroll-mt-24 gap-4 px-4 py-10 sm:grid-cols-3 sm:px-6 sm:py-14">
-        {[
-          { icon: BookOpen, title: "Escolha uma série", text: "Encontre estudos bíblicos organizados por tema e temporada." },
-          { icon: Play, title: "Assista no seu ritmo", text: "Continue de onde parou e acompanhe seu avanço em cada aula." },
-          { icon: Sparkles, title: "Guarde o que aprendeu", text: "Faça anotações, marque versículos e celebre suas conquistas." },
-        ].map(({ icon: Icon, title, text }) => (
-          <article key={title} className="rounded-2xl border border-border/70 bg-gradient-to-b from-secondary/55 to-card/70 p-5 sm:p-6">
-            <Icon aria-hidden="true" className="h-6 w-6 text-gold-reward" />
-            <h2 className="mt-4 text-lg font-semibold text-foreground">{title}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
-          </article>
-        ))}
+      <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mx-auto mb-7 max-w-2xl text-center sm:mb-9">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Seu caminho de aprendizado</p>
+          <h2 id="como-funciona-titulo" className="mt-2 text-3xl font-bold text-foreground sm:text-4xl">Como funciona</h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Um passo de cada vez, com espaço para aprender, refletir e celebrar cada conquista.
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { icon: BookOpen, title: "Escolha uma série de estudo", text: "Explore os temas e escolha por onde começar." },
+            { icon: Play, title: "Assista sem sair do app", text: "A aula fica pertinho, sem perder o fio nem trocar de tela." },
+            { icon: FileDown, title: "Anote no minuto exato da aula e exporte em PDF", text: "Guarde os aprendizados e leve suas anotações com você." },
+            { icon: Award, title: "Ganhe medalhas e certificados ao concluir", text: "Cada série concluída celebra sua dedicação." },
+          ].map(({ icon: Icon, title, text }, index) => (
+            <article key={title} className="relative rounded-2xl border border-border/70 bg-gradient-to-b from-secondary/45 to-card/80 p-5 shadow-lg shadow-black/10 sm:p-6">
+              <span className="absolute right-4 top-4 text-xs font-semibold tabular-nums text-muted-foreground/70">0{index + 1}</span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-gold-reward/25 bg-gold-reward/10 text-gold-reward">
+                <Icon aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <h3 className="mt-5 max-w-[16rem] pr-5 text-base font-semibold leading-snug text-foreground">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+            </article>
+          ))}
+        </div>
+
+        <div className="mt-10">
+          <div className="mb-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ocean-glow">Um caminho cheio de conquistas</p>
+            <h3 className="mt-1 text-xl font-semibold text-foreground sm:text-2xl">Olha só o que espera por você</h3>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <article aria-label="Prévia de medalha de exemplo" className="flex min-h-52 items-center gap-5 overflow-hidden rounded-2xl border border-gold-reward/25 bg-gradient-to-br from-gold-reward/10 via-card to-ocean-deep/70 p-5 sm:p-7">
+              <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-4 border-amber-100/70 bg-gradient-to-br from-amber-200 via-gold-reward to-amber-700 text-ocean-deep shadow-[0_0_35px_rgba(212,168,87,0.22)]">
+                <div className="absolute inset-1 rounded-full border border-ocean-deep/25" />
+                <Award aria-hidden="true" className="h-11 w-11 drop-shadow-sm" />
+                <span className="absolute -bottom-4 left-4 h-9 w-5 -rotate-12 rounded-b-md bg-gradient-to-b from-red-400 to-red-800" />
+                <span className="absolute -bottom-4 right-4 h-9 w-5 rotate-12 rounded-b-md bg-gradient-to-b from-red-400 to-red-800" />
+              </div>
+              <div className="relative">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-reward">Exemplo de conquista</p>
+                <h4 className="mt-2 text-lg font-semibold text-foreground">Medalha de conclusão</h4>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Uma lembrança especial de cada série que você concluir.</p>
+              </div>
+            </article>
+
+            <article aria-label="Prévia de certificado de exemplo" className="rounded-2xl border border-border/70 bg-gradient-to-br from-secondary/30 to-card p-4 sm:p-5">
+              <div className="rounded-xl border border-gold-reward/50 bg-ocean-deep/50 p-1.5 shadow-inner">
+                <div className="flex min-h-40 flex-col items-center justify-center border border-gold-reward/25 px-4 py-5 text-center">
+                  <Sparkles aria-hidden="true" className="h-5 w-5 text-gold-reward" />
+                  <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-reward">Exemplo de certificado</p>
+                  <h4 className="mt-1 font-display text-xl font-semibold text-foreground">Certificado de Conclusão</h4>
+                  <p className="mt-1 text-xs text-muted-foreground">Concedido a</p>
+                  <p className="mt-0.5 font-display text-lg italic text-gold-reward">Seu nome</p>
+                  <p className="mt-1 max-w-sm text-[11px] leading-relaxed text-muted-foreground">por concluir uma série de estudo bíblico na Escola Oceano Profundo de Deus</p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
       </section>
 
       <div className="mx-auto max-w-7xl space-y-14 px-4 pt-7 sm:px-6">
