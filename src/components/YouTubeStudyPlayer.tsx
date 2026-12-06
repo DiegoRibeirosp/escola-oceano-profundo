@@ -10,6 +10,7 @@ interface YouTubeStudyPlayerProps {
   videoId: string;
   initialSeconds?: number;
   onTimeUpdate?: (current: number, duration: number) => void;
+  onPause?: () => void;
   onEnded?: () => void;
 }
 
@@ -67,8 +68,10 @@ export const YouTubeStudyPlayer = forwardRef<YouTubePlayerHandle, YouTubeStudyPl
     const containerRef = useRef<HTMLDivElement | null>(null);
     const playerRef = useRef<YTPlayerInstance | null>(null);
     const onTimeUpdateRef = useRef(onTimeUpdate);
+    const onPauseRef = useRef(onPause);
     const onEndedRef = useRef(onEnded);
     onTimeUpdateRef.current = onTimeUpdate;
+    onPauseRef.current = onPause;
     onEndedRef.current = onEnded;
 
     useImperativeHandle(ref, () => ({
@@ -105,7 +108,8 @@ export const YouTubeStudyPlayer = forwardRef<YouTubePlayerHandle, YouTubeStudyPl
             origin: window.location.origin,
           },
           events: {
-            onReady: () => {
+            onReady: (e) => {
+              if (initialSeconds > 0) e.target.seekTo(Math.floor(initialSeconds), true);
               interval = window.setInterval(() => {
                 const cur = playerRef.current?.getCurrentTime() ?? 0;
                 const dur = playerRef.current?.getDuration() ?? 0;
@@ -115,6 +119,8 @@ export const YouTubeStudyPlayer = forwardRef<YouTubePlayerHandle, YouTubeStudyPl
             onStateChange: (e) => {
               if (e.data === 0) {
                 onEndedRef.current?.();
+              } else if (e.data === 2) {
+                onPauseRef.current?.();
               }
             },
           },
