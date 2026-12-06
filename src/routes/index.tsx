@@ -126,14 +126,19 @@ function Index() {
           </p>
 
           <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-            {featuredFirstLesson ? (
-              <Button asChild size="lg" className="min-h-12 w-full justify-center gap-2 bg-primary px-6 text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-250 hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto">
+            <Button asChild size="lg" className="min-h-12 w-full justify-center gap-2 bg-primary px-6 text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-250 hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto">
+              {featuredFirstLesson ? (
                 <Link to="/aula/$lessonId" params={{ lessonId: featuredFirstLesson.id }}>
                   <Play className="h-5 w-5 fill-current" />
                   Começar a estudar grátis
                 </Link>
-              </Button>
-            ) : null}
+              ) : (
+                <a href="#catalogo">
+                  <Play className="h-5 w-5 fill-current" />
+                  Começar a estudar grátis
+                </a>
+              )}
+            </Button>
             <a href="#como-funciona" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-ocean-glow/50 bg-ocean-deep/40 px-6 text-base font-medium text-foreground transition-all duration-250 hover:border-ocean-glow hover:bg-ocean-glow/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto">
               Ver como funciona
             </a>
@@ -161,7 +166,7 @@ function Index() {
       </section>
 
       <div className="mx-auto max-w-7xl space-y-14 px-4 pt-7 sm:px-6">
-        <section aria-label="Buscar conteúdo" className="sticky top-16 z-30 -mx-4 border-y border-border/60 bg-background/90 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
+        <section id="catalogo" aria-label="Buscar conteúdo" className="sticky top-16 z-30 -mx-4 border-y border-border/60 bg-background/90 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
           <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full sm:max-w-md">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
