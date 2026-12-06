@@ -21,6 +21,33 @@ import { YouTubeStudyPlayer, type YouTubePlayerHandle } from "@/components/YouTu
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
+
+const BIBLE_BOOKS = "Gênesis|Êxodo|Levítico|Números|Deuteronômio|Josué|Juízes|Rute|1 Samuel|2 Samuel|1 Reis|2 Reis|1 Crônicas|2 Crônicas|Esdras|Neemias|Ester|Jó|Salmos|Provérbios|Eclesiastes|Cânticos|Isaías|Jeremias|Lamentações|Ezequiel|Daniel|Oseias|Joel|Amós|Obadias|Jonas|Miqueias|Naum|Habacuque|Sofonias|Ageu|Zacarias|Malaquias|Mateus|Marcos|Lucas|João|Atos|Romanos|1 Coríntios|2 Coríntios|Gálatas|Efésios|Filipenses|Colossenses|1 Tessalonicenses|2 Tessalonicenses|1 Timóteo|2 Timóteo|Tito|Filemom|Hebreus|Tiago|1 Pedro|2 Pedro|1 João|2 João|3 João|Judas|Apocalipse";
+
+function extractBibleReferences(text: string): string[] {
+  const normalizedBooks = BIBLE_BOOKS.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const normalizedText = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const pattern = new RegExp("\\b(?:" + normalizedBooks + ")\\s+\\d{1,3}(?::\\d{1,3}(?:[-–]\\d{1,3})?)?\\b", "gi");
+  return [...new Set((normalizedText.match(pattern) ?? []).map((ref) => ref.replace(/\s+/g, " ").trim()))];
+}
+
+function buildStudySummary(notes: Array<{ timestamp_seconds: number; content: string }>) {
+  const seen = new Set<string>();
+  const points = notes
+    .filter((note) => note.content.trim())
+    .sort((a, b) => a.timestamp_seconds - b.timestamp_seconds)
+    .filter((note) => {
+      const key = note.content.trim().toLocaleLowerCase("pt-BR");
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 6)
+    .map((note) => ({ timestamp_seconds: note.timestamp_seconds, content: note.content.trim() }));
+  const references = extractBibleReferences(notes.map((note) => note.content).join(" "));
+  return { points, references };
+}
+
 export const Route = createFileRoute("/aula/$lessonId")({
   head: () => ({
     meta: [
@@ -51,6 +78,7 @@ function LessonPage() {
   const currentSecRef = useRef(0);
   const [noteText, setNoteText] = useState("");
   const [savingNote, setSavingNote] = useState(false);
+  const [studySummary, setStudySummary] = useState<ReturnType<typeof buildStudySummary> | null>(null);
   const [rewardBanner, setRewardBanner] = useState<string | null>(null);
 
   const { data: lessonData, isLoading } = useQuery({
@@ -306,6 +334,7 @@ function LessonPage() {
       });
       if (error) throw error;
       setNoteText("");
+      setStudySummary(null);
       toast.success(`Anotação salva em ${formatTimestamp(sec)}`);
       await queryClient.invalidateQueries({ queryKey: ["lesson-notes", user.id, lessonId] });
     } catch (err) {
@@ -316,6 +345,7 @@ function LessonPage() {
   }
 
   async function handleDeleteNote(id: string) {
+    setStudySummary(null);
     await supabase.from("lesson_notes").delete().eq("id", id);
     await queryClient.invalidateQueries({ queryKey: ["lesson-notes", user?.id, lessonId] });
   }
@@ -440,7 +470,10 @@ function LessonPage() {
         {/* Right: Timestamped Notes + PDF Export */}
         <aside className="flex flex-col rounded-2xl border border-border bg-card p-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-foreground">Anotações da Aula</h2>
+            <div>
+              <h2 className="text-lg font-bold text-foreground">Assistente de Anotações</h2>
+              <p className="text-xs text-muted-foreground">Resumo organizado a partir das anotações feitas durante a aula.</p>
+            </div>
             <Button
               size="sm"
               variant="secondary"
@@ -453,6 +486,8 @@ function LessonPage() {
                   verseRef: lesson.bible_verse_ref,
                   verseText: lesson.bible_verse_text,
                   notes,
+                  summary: (studySummary ?? buildStudySummary(notes)).points,
+                  references: [...new Set([lesson.bible_verse_ref, ...(studySummary ?? buildStudySummary(notes)).references].filter(Boolean))],
                 })
               }
             >
@@ -460,6 +495,36 @@ function LessonPage() {
               PDF
             </Button>
           </div>
+
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="mt-4 w-full gap-2"
+            disabled={notes.length === 0}
+            onClick={() => setStudySummary(buildStudySummary(notes))}
+          >
+            <Sparkles className="h-4 w-4 text-ocean-glow" />
+            Gerar resumo e referências bíblicas
+          </Button>
+          {studySummary && (
+            <div className="mt-3 space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <h3 className="text-sm font-semibold text-foreground">Pontos principais</h3>
+              <ol className="space-y-2 text-sm text-muted-foreground">
+                {studySummary.points.map((point, index) => (
+                  <li key={index} className="flex gap-2">
+                    <span className="shrink-0 font-medium text-ocean-glow">{index + 1}.</span>
+                    <span><button type="button" className="mr-1 text-xs text-ocean-glow underline" onClick={() => playerRef.current?.seekTo(point.timestamp_seconds)}>{formatTimestamp(point.timestamp_seconds)}</button>{point.content}</span>
+                  </li>
+                ))}
+              </ol>
+              <div className="border-t border-border/70 pt-2 text-xs">
+                <span className="font-semibold text-foreground">Referências encontradas: </span>
+                {[...new Set([lesson.bible_verse_ref, ...studySummary.references].filter(Boolean))].length ? [...new Set([lesson.bible_verse_ref, ...studySummary.references].filter(Boolean))].join(" · ") : "nenhuma referência citada nas anotações"}
+                <p className="mt-1 text-muted-foreground">As referências são detectadas do texto anotado e do versículo desta aula.</p>
+              </div>
+            </div>
+          )}
 
           <form onSubmit={handleAddNote} className="mt-4 space-y-2.5">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
