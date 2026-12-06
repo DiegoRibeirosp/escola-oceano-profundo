@@ -8,6 +8,8 @@ export interface NotePdfInput {
   verseRef: string;
   verseText: string;
   notes: Array<{ timestamp_seconds: number; content: string }>;
+  summary?: Array<{ timestamp_seconds: number; content: string }>;
+  references?: string[];
 }
 
 export function exportNotesPdf(input: NotePdfInput): void {
@@ -51,6 +53,40 @@ export function exportNotesPdf(input: NotePdfInput): void {
       doc.text(verseLines, 21, y + 15);
     }
     y += boxHeight + 10;
+  }
+
+  if (input.summary?.length) {
+    if (y + 18 > 280) { doc.addPage(); y = 20; }
+    doc.setTextColor(12, 74, 110);
+    doc.setFontSize(13);
+    doc.text("Resumo — Pontos principais", 16, y);
+    y += 8;
+    for (const [index, point] of input.summary.entries()) {
+      const lines = doc.splitTextToSize(point.content, pageWidth - 52);
+      const neededHeight = Math.max(10, lines.length * 5 + 4);
+      if (y + neededHeight > 280) { doc.addPage(); y = 20; }
+      doc.setTextColor(14, 116, 144);
+      doc.setFontSize(9);
+      doc.text(`${index + 1}. ${formatTimestamp(point.timestamp_seconds)}`, 16, y);
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(10.5);
+      doc.text(lines, 43, y);
+      y += neededHeight + 3;
+    }
+    y += 4;
+  }
+
+  if (input.references?.length) {
+    if (y + 18 > 280) { doc.addPage(); y = 20; }
+    doc.setTextColor(12, 74, 110);
+    doc.setFontSize(12);
+    doc.text("Referências bíblicas", 16, y);
+    y += 7;
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(10);
+    const referenceLines = doc.splitTextToSize(input.references.join("  •  "), pageWidth - 32);
+    doc.text(referenceLines, 16, y);
+    y += referenceLines.length * 5 + 8;
   }
 
   doc.setTextColor(12, 74, 110);
