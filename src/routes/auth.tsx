@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Waves, Mail, Lock, User } from "lucide-react";
 import { toast } from "sonner";
@@ -19,13 +19,20 @@ export const Route = createFileRoute("/auth")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>) => ({
+    mode: search.mode === "signup" ? "signup" as const : undefined,
+  }),
   component: AuthPage,
 });
 
 function AuthPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const { mode: requestedMode } = Route.useSearch();
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">(requestedMode ?? "login");
+  useEffect(() => {
+    if (requestedMode) setMode(requestedMode);
+  }, [requestedMode]);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
