@@ -198,7 +198,8 @@ function AppExperience() {
       setShowInstall(true);
     };
     window.addEventListener("beforeinstallprompt", onInstall);
-    const dismissed = sessionStorage.getItem("oceano-install-dismissed") === "1";
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem("oceano-install-dismissed") === "1"; } catch { /* storage unavailable */ }
     if (!dismissed && /Android|iPhone|iPad/i.test(navigator.userAgent) && !window.matchMedia("(display-mode: standalone)").matches) {
       window.setTimeout(() => setShowInstall(true), 2500);
     }
@@ -221,7 +222,7 @@ function AppExperience() {
     </nav>}
     {showInstall && <div className="install-app-banner" role="status">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-gold-reward"><Download className="h-5 w-5" /></span>
-      <span className="min-w-0 flex-1"><strong className="block text-sm text-foreground">Instalar app na tela inicial</strong><span className="text-xs text-muted-foreground">Acesse seus estudos com mais facilidade.</span></span>
+      <span className="min-w-0 flex-1"><strong className="block text-sm text-foreground">Instalar app na tela inicial</strong><span className="text-xs text-muted-foreground">{installPrompt ? "Acesse seus estudos com mais facilidade." : "No menu do navegador, escolha Adicionar à tela inicial."}</span></span>
       {installPrompt && <button type="button" onClick={async () => { await installPrompt(); dismissInstall(); }} className="rounded-full bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Instalar</button>}
       <button type="button" onClick={dismissInstall} className="rounded-full p-2 text-muted-foreground" aria-label="Fechar aviso"><X className="h-4 w-4" /></button>
     </div>}
