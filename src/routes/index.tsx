@@ -247,8 +247,8 @@ function Index() {
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ocean-glow">
             Escola Oceano Profundo de Deus
           </p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
-            Mergulhe na Palavra
+          <h1 className="mt-3 flex max-w-3xl flex-wrap gap-x-[.25em] text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
+            {["Mergulhe", "na", "Palavra"].map((word, index) => <span key={word} className="hero-word" style={{ "--word-index": index } as CSSProperties}>{word}</span>)}
           </h1>
           <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
             Estude a Bíblia em séries, acompanhe seu progresso e continue de onde parou.
