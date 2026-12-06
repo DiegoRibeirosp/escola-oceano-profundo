@@ -154,16 +154,12 @@ function TopNav() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-ocean-deep/90 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6">
-        <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex min-w-0 items-center gap-2.5 group">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/20 text-ocean-glow ring-1 ring-ocean-glow/40 transition-transform duration-300 group-hover:scale-110">
-            <Waves className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 leading-tight">
-            <span className="block truncate font-display text-sm font-bold tracking-tight text-foreground sm:text-base">
-              Escola Oceano Profundo
-            </span>
-            <span className="hidden sm:block text-[11px] uppercase tracking-[0.18em] text-ocean-glow/85">de Deus</span>
-          </div>
+        <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex min-w-0 shrink-0 items-center">
+          <img
+            src="/logo-escola-oceano-profundo.png"
+            alt="Escola Oceano Profundo de Deus"
+            className="max-h-14 w-[min(68vw,10.5rem)] rounded-md bg-white object-contain sm:w-44"
+          />
         </Link>
 
         <nav className="hidden items-center gap-1 sm:gap-2 md:flex" aria-label="Navegação principal">
