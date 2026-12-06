@@ -188,6 +188,32 @@
   }
 }
 
+@keyframes oceanWaveDrift {
+  from {
+    transform: translate3d(-1.2%, 0, 0) scaleY(0.98);
+  }
+  to {
+    transform: translate3d(1.2%, -3px, 0) scaleY(1.02);
+  }
+}
+
+.ocean-wave-layer {
+  bottom: -8%;
+  left: -10%;
+  right: -10%;
+  height: 62%;
+  opacity: 0.3;
+  transform-origin: bottom center;
+  background-image: repeating-radial-gradient(
+    ellipse 95% 75% at 50% 100%,
+    transparent 0 40px,
+    color-mix(in oklab, var(--ocean-glow) 11%, transparent) 41px 42px,
+    transparent 43px 88px
+  );
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 76%, transparent 100%);
+  animation: oceanWaveDrift 26s ease-in-out infinite alternate;
+}
+
 @keyframes oceanLightDrift {
   0% { transform: translate3d(-3%, -1%, 0) rotate(-7deg); opacity: 0.28; }
   50% { opacity: 0.58; }
@@ -199,6 +225,11 @@
   filter: blur(14px);
   transform-origin: top center;
   animation: oceanLightDrift 24s ease-in-out infinite alternate;
+}
+
+.ocean-card-hover:focus-visible {
+  outline: 2px solid var(--ocean-glow);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
