@@ -139,7 +139,8 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <div className="min-h-screen bg-background text-foreground flex flex-col">
+        <div className="ocean-app-shell min-h-screen text-foreground flex flex-col">
+          <div className="ocean-global-bg" aria-hidden="true" />
           <TopNav />
           <main className="flex-1 pb-20 md:pb-0">
             <AppAccessGate />
@@ -244,7 +245,7 @@ function TopNav() {
     <header className="sticky top-0 z-40 border-b border-border/60 bg-ocean-deep/90 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6">
         <Link to="/" onClick={() => setMobileMenuOpen(false)} className="group flex min-w-0 shrink-0 items-center gap-2.5">
-          <span className="brand-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl p-1">
+          <span className="brand-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl p-0 sm:h-14 sm:w-14">
             <img src="/logo-escola.svg" alt="" className="h-full w-full rounded-xl object-cover" />
           </span>
           <span className="min-w-0 leading-tight">
