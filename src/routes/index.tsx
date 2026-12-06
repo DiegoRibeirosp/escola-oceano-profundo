@@ -55,9 +55,12 @@ function Index() {
 
   const seriesList = catalog?.series ?? [];
   const lessonsList = catalog?.lessons ?? [];
+  const courseSeriesList = seriesList.filter((series) => series.title.trim().toLowerCase() !== "podcasts");
+  const podcastSeries = seriesList.find((series) => series.title.trim().toLowerCase() === "podcasts");
+  const podcastLessons = lessonsList.filter((lesson) => lesson.series_id === podcastSeries?.id);
   const progressMap = new Map((progressRows ?? []).map((p) => [p.lesson_id, p]));
 
-  const featuredSeries = seriesList.find((s) => s.is_featured) ?? seriesList[0];
+  const featuredSeries = courseSeriesList.find((s) => s.is_featured) ?? courseSeriesList[0];
   const featuredFirstLesson = featuredSeries
     ? lessonsList.find((l) => l.series_id === featuredSeries.id)
     : undefined;
@@ -162,7 +165,7 @@ function Index() {
             ))}
           </div>
         ) : (
-          seriesList.map((series) => {
+          courseSeriesList.map((series) => {
             const seriesLessons = lessonsList.filter((l) => l.series_id === series.id);
             const completedCount = seriesLessons.filter((l) => progressMap.get(l.id)?.completed).length;
             const isSeriesComplete = seriesLessons.length > 0 && completedCount === seriesLessons.length;
@@ -249,6 +252,71 @@ function Index() {
             );
           })
         )}
+        <section id="podcasts" className="scroll-mt-24">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Ouça dentro do app</p>
+              <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold text-foreground sm:text-3xl">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-ocean-glow">
+                  <BookOpen className="h-5 w-5" />
+                </span>
+                Podcasts
+              </h2>
+              <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+                Conversas e mensagens para ouvir com calma, sem sair da Escola.
+              </p>
+            </div>
+            <span className="rounded-full border border-ocean-glow/25 bg-ocean-glow/10 px-3 py-1 text-xs font-medium text-ocean-glow">
+              {podcastLessons.length} {podcastLessons.length === 1 ? "episódio" : "episódios"}
+            </span>
+          </div>
+          {podcastLessons.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-ocean-glow/30 bg-gradient-to-br from-primary/10 via-card to-card p-8 text-center sm:p-10">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-ocean-glow">
+                <Play className="h-6 w-6" />
+              </div>
+              <h3 className="mt-4 text-lg font-semibold text-foreground">Seu espaço de podcasts está pronto</h3>
+              <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+                O administrador pode adicionar um link do YouTube no painel. A capa do episódio aparece automaticamente.
+              </p>
+            </div>
+          ) : (
+            <div className="flex gap-4 overflow-x-auto pb-4">
+              {podcastLessons.map((podcast) => (
+                <Link
+                  key={podcast.id}
+                  to="/aula/$lessonId"
+                  params={{ lessonId: podcast.id }}
+                  className="group relative w-72 shrink-0 overflow-hidden rounded-2xl border border-border/80 bg-card ocean-card-hover"
+                >
+                  <div className="relative aspect-video overflow-hidden bg-ocean-deep">
+                    <img
+                      src={getYouTubeThumbnail(podcast.youtube_id)}
+                      alt={`Capa do podcast: ${podcast.title}`}
+                      loading="lazy"
+                      className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-ocean-deep/90 via-transparent to-transparent" />
+                    <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-ocean-deep/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-ocean-glow backdrop-blur">
+                      Podcast
+                    </span>
+                    <span className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform group-hover:scale-110">
+                      <Play className="ml-0.5 h-5 w-5 fill-current" />
+                    </span>
+                  </div>
+                  <div className="p-4">
+                    <h3 className="line-clamp-1 font-semibold text-foreground transition-colors group-hover:text-ocean-glow">
+                      {podcast.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                      {podcast.description || "Toque para ouvir este episódio."}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
