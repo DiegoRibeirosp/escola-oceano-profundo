@@ -125,7 +125,7 @@ function Index() {
   return (
     <div className="pb-20">
       {/* Full-bleed animated deep-ocean hero */}
-      <section className="relative min-h-[28rem] overflow-hidden border-b border-border/50 bg-gradient-to-b from-ocean-deep via-background to-background sm:min-h-[34rem]">
+      <section className="relative min-h-[28rem] overflow-hidden border-b border-border/50 bg-gradient-to-b from-background via-secondary/55 to-ocean-deep sm:min-h-[34rem]">
         {featuredFirstLesson && (
           <img
             src={getYouTubeThumbnail(featuredFirstLesson.youtube_id)}
