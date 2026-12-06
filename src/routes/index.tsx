@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, FileDown, UserRound, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -184,7 +184,7 @@ function Index() {
     return (
       <section aria-label={title}>
         <h2 className="mb-4 text-xl font-bold text-foreground sm:text-2xl">{title}</h2>
-        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3">
+        <div className="catalog-scroller flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3">
           {items.map((series) => {
             const firstLesson = lessonsList.find((lesson) => lesson.series_id === series.id);
             const coverUrl = series.cover_url || (firstLesson ? getYouTubeThumbnail(firstLesson.youtube_id) : "");
@@ -207,13 +207,13 @@ function Index() {
                   <p className="mt-1 line-clamp-2 min-h-9 text-xs leading-relaxed text-muted-foreground">{series.description || series.subtitle || "Estudo bíblico em vídeo."}</p>
                   <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground"><span>{completedCount}/{seriesLessons.length} aulas</span><span>{pct}%</span></div>
                   <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-secondary/80" role="progressbar" aria-label={`Progresso de ${series.title}`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                    <div className="h-full bg-gold-reward transition-[width] duration-300" style={{ width: `${pct}%` }} />
+                    <div className="progress-fill bg-gold-reward" style={{ "--progress": String(pct / 100) } as CSSProperties} />
                   </div>
                 </div>
               </div>
             );
             return firstLesson ? (
-              <Link key={series.id} to="/aula/$lessonId" params={{ lessonId: firstLesson.id }} className="group w-[min(82vw,18rem)] shrink-0 snap-start rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-glow">{card}</Link>
+              <Link key={series.id} to="/aula/$lessonId" params={{ lessonId: firstLesson.id }} className="catalog-reveal group w-[min(82vw,18rem)] shrink-0 snap-start rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-glow">{card}</Link>
             ) : (
               <a key={series.id} href={`#serie-${series.id}`} className="group w-[min(82vw,18rem)] shrink-0 snap-start rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-glow">{card}</a>
             );
@@ -239,7 +239,7 @@ function Index() {
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ocean-deep via-ocean-deep/85 to-ocean-deep/35" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background via-transparent to-ocean-deep/30" />
         <div aria-hidden="true" className="ocean-wave-layer pointer-events-none absolute" />
-        <div aria-hidden="true" className="ocean-light-shaft pointer-events-none absolute -inset-x-1/4 -inset-y-1/2" />
+        <div aria-hidden="true" className="ocean-light-shaft pointer-events-none absolute -inset-x-1/4 -inset-y-1/2" />\n        <div aria-hidden="true" className="ocean-bubbles">{[0,1,2,3,4,5,6,7].map((n) => <i key={n} style={{ "--bubble-index": n } as CSSProperties} />)}</div>
         <div className="pointer-events-none absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-primary/20 blur-3xl ocean-float" />
         <div className="pointer-events-none absolute -bottom-24 right-1/4 h-80 w-80 rounded-full bg-ocean-glow/15 blur-3xl ocean-pulse" />
 
@@ -257,7 +257,7 @@ function Index() {
           <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
             {user ? (
               resumeLesson ? (
-                <Button asChild size="lg" className="min-h-12 w-full justify-center gap-2 bg-primary px-6 text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-250 hover:-translate-y-0.5 hover:bg-primary/90 sm:w-auto">
+                <Button asChild size="lg" className="min-h-12 w-full justify-center gap-2 bg-primary px-6 text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-250 hover:-translate-y-0.5 hover:bg-primary/90 gold-cta-glow ripple-button sm:w-auto">
                   <Link to="/aula/$lessonId" params={{ lessonId: resumeLesson.id }}>
                     <Play className="h-5 w-5 fill-current" />
                     Continuar de onde parei
