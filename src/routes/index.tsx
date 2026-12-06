@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, FileDown, UserRound, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -63,6 +63,12 @@ function Index() {
   const { user, isAdmin } = useAuth();
   const [searchText, setSearchText] = useState("");
   const [contentFilter, setContentFilter] = useState<"all" | "studies" | "podcasts">("all");
+  const [showHowItWorks, setShowHowItWorks] = useState(false);
+  const howItWorksRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (showHowItWorks) howItWorksRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [showHowItWorks]);
 
   const { data: catalog, isLoading } = useQuery({
     queryKey: ["catalog"],
@@ -277,9 +283,9 @@ function Index() {
                 </Link>
               </Button>
             )}
-            <a href="#como-funciona" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-ocean-glow/50 bg-ocean-deep/40 px-6 text-base font-medium text-foreground transition-all duration-250 hover:border-ocean-glow hover:bg-ocean-glow/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto">
-              Ver como funciona
-            </a>
+            <button type="button" aria-expanded={showHowItWorks} aria-controls="como-funciona" onClick={() => setShowHowItWorks((open) => !open)} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-ocean-glow/50 bg-ocean-deep/40 px-6 text-base font-medium text-foreground transition-all duration-250 hover:border-ocean-glow hover:bg-ocean-glow/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto">
+              {showHowItWorks ? "Ocultar como funciona" : "Ver como funciona"}
+            </button>
           </div>
           <div className="mt-8 flex flex-wrap gap-2 text-xs text-foreground/85">
             {courseSeriesList.length > 0 && <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><BookOpen className="h-3.5 w-3.5 text-ocean-glow" /> {courseSeriesList.length} séries de estudo</span>}
@@ -289,7 +295,7 @@ function Index() {
         </div>
       </section>
 
-      <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14">
+      <section ref={howItWorksRef} id="como-funciona" aria-labelledby="como-funciona-titulo" hidden={!showHowItWorks} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 sm:py-14">
         <div className="mx-auto mb-7 max-w-2xl text-center sm:mb-9">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Seu caminho de aprendizado</p>
           <h2 id="como-funciona-titulo" className="mt-2 text-3xl font-bold text-foreground sm:text-4xl">Como funciona</h2>
