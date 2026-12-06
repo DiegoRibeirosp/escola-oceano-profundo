@@ -152,7 +152,7 @@ function AppAccessGate() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const isPublicPage = pathname === "/auth" || pathname === "/reset-password";
+  const isPublicPage = ["/", "/auth", "/reset-password", "/politica-de-privacidade", "/termos-de-uso"].includes(pathname);
 
   useEffect(() => {
     if (!loading && !user && !isPublicPage) {
