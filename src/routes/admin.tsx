@@ -208,6 +208,7 @@ function AdminPage() {
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Administração</p>
         <h1 className="mt-1 text-3xl font-bold">Gerenciar Séries e Aulas</h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Para publicar uma live com chat, crie uma série chamada <strong>Ao Vivo</strong> e adicione o link da transmissão do YouTube como aula. O chat aparece no computador enquanto a live está ativa. No celular, os alunos abrem a live no YouTube para comentar.</p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2">
