@@ -1,0 +1,24 @@
+{
+  "name": "Escola Oceano Profundo de Deus",
+  "short_name": "Oceano Profundo",
+  "description": "Estudos bíblicos em vídeo com anotações, medalhas e certificados.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0A1B33",
+  "theme_color": "#0A1B33",
+  "icons": [
+    {
+      "src": "/pwa-icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/pwa-icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
