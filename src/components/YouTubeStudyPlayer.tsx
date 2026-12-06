@@ -140,7 +140,7 @@ export const YouTubeStudyPlayer = forwardRef<YouTubePlayerHandle, YouTubeStudyPl
     }, [videoId, initialSeconds]);
 
     return (
-      <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-border bg-ocean-deep shadow-2xl shadow-primary/15">
+      <div className="relative mx-auto aspect-video w-[82vw] max-w-[42rem] overflow-hidden rounded-2xl border border-border bg-ocean-deep shadow-2xl shadow-primary/15 sm:w-full">
         <div ref={containerRef} className="h-full w-full [&>iframe]:h-full [&>iframe]:w-full" />
         {/* Top shield prevents accidental clicks on YouTube title/channel link that redirect outside the app */}
         <div
