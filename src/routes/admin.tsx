@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { extractYouTubeId, getYouTubeThumbnail } from "@/lib/youtube";
-import { isSermonSeries } from "@/lib/rewards";
+import { isLiveBroadcastSeries, isSermonSeries } from "@/lib/rewards";
 import { getSeriesCoverUrl, isExternalCoverUrl, resolveSeriesCoverUrls, STUDY_COVER_MAX_BYTES, STUDY_COVER_TYPES, STUDY_COVERS_BUCKET } from "@/lib/covers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,6 +51,9 @@ function AdminPage() {
   const [sermonPreacher, setSermonPreacher] = useState("");
   const [sermonVerse, setSermonVerse] = useState("");
   const [sermonDescription, setSermonDescription] = useState("");
+  const [liveTitle, setLiveTitle] = useState("");
+  const [liveUrl, setLiveUrl] = useState("");
+  const [liveDescription, setLiveDescription] = useState("");
   const [activeAdminTab, setActiveAdminTab] = useState<"content" | "covers">("content");
   const [uploadingCoverId, setUploadingCoverId] = useState<string | null>(null);
 
@@ -191,6 +194,54 @@ function AdminPage() {
     setPodcastUrl("");
     setPodcastDescription("");
     toast.success("Podcast adicionado! A capa do YouTube foi gerada automaticamente.");
+    await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
+    await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+  }
+
+  async function handleCreateLive(e: React.FormEvent) {
+    e.preventDefault();
+    if (!liveTitle.trim() || !liveUrl.trim()) {
+      toast.error("Informe o título e o link da transmissão no YouTube.");
+      return;
+    }
+    const youtubeId = extractYouTubeId(liveUrl);
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(youtubeId)) {
+      toast.error("Informe o link de uma live ou vídeo válido do YouTube.");
+      return;
+    }
+    let liveSeriesId = data?.series.find((series) => isLiveBroadcastSeries(series.title))?.id;
+    if (!liveSeriesId) {
+      const { data: createdSeries, error: seriesError } = await supabase.from("series").insert({
+        title: "Ao Vivo",
+        subtitle: "Transmissões ao vivo",
+        description: "Lives da Escola Oceano Profundo de Deus.",
+        badge_name: "Participante da Live",
+        sort_order: (data?.series.length ?? 0) + 1,
+      }).select("id").single();
+      if (seriesError || !createdSeries) {
+        toast.error(seriesError?.message || "Não foi possível preparar a aba Ao Vivo.");
+        return;
+      }
+      liveSeriesId = createdSeries.id;
+    }
+    const { error } = await supabase.from("lessons").insert({
+      series_id: liveSeriesId,
+      title: liveTitle.trim(),
+      description: liveDescription.trim(),
+      youtube_id: youtubeId,
+      bible_verse_ref: "",
+      bible_verse_text: "",
+      xp_reward: 0,
+      sort_order: (data?.lessons.filter((lesson) => lesson.series_id === liveSeriesId).length ?? 0) + 1,
+    });
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setLiveTitle("");
+    setLiveUrl("");
+    setLiveDescription("");
+    toast.success("Transmissão cadastrada e visível na aba Ao Vivo.");
     await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
   }
@@ -489,6 +540,20 @@ function AdminPage() {
             <Plus className="h-4 w-4" />
             Adicionar Aula
           </Button>
+        </form>
+        <form onSubmit={handleCreateLive} className="space-y-4 rounded-2xl border border-red-500/25 bg-gradient-to-br from-red-500/10 via-card to-card p-6">
+          <h2 className="flex items-center gap-2 text-lg font-bold"><Video className="h-5 w-5 text-red-400" />Nova Transmissão ao Vivo</h2>
+          <p className="text-sm text-muted-foreground">Cole o link da sua live do YouTube. A transmissão aparecerá na aba Ao Vivo, onde os alunos poderão assistir e comentar.</p>
+          <div className="space-y-1.5"><Label htmlFor="liveTitle">Título da transmissão</Label><Input id="liveTitle" value={liveTitle} onChange={(e) => setLiveTitle(e.target.value)} placeholder="Ex: Estudo ao vivo — Salmo 23" required /></div>
+          <div className="space-y-1.5"><Label htmlFor="liveUrl">Link da live no YouTube</Label><Input id="liveUrl" value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} placeholder="https://youtube.com/live/..." required /></div>
+          <div className="space-y-1.5"><Label htmlFor="liveDesc">Descrição (opcional)</Label><Textarea id="liveDesc" value={liveDescription} onChange={(e) => setLiveDescription(e.target.value)} rows={2} placeholder="Tema, horário ou passagem bíblica" /></div>
+          {liveUrl.trim() && /^[a-zA-Z0-9_-]{11}$/.test(extractYouTubeId(liveUrl)) && (
+            <div className="overflow-hidden rounded-xl border border-border bg-background">
+              <img src={getYouTubeThumbnail(extractYouTubeId(liveUrl))} alt="Prévia da capa da transmissão" className="aspect-video w-full object-cover" />
+              <p className="px-3 py-2 text-xs text-muted-foreground">Prévia da transmissão do YouTube</p>
+            </div>
+          )}
+          <Button type="submit" className="w-full gap-1.5 bg-red-600 text-white hover:bg-red-700"><Plus className="h-4 w-4" />Publicar na aba Ao Vivo</Button>
         </form>
         <form onSubmit={handleCreatePodcast} className="space-y-4 rounded-2xl border border-ocean-glow/25 bg-gradient-to-br from-primary/10 via-card to-card p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold">
