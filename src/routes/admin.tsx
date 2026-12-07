@@ -54,7 +54,7 @@ function AdminPage() {
   const [liveTitle, setLiveTitle] = useState("");
   const [liveUrl, setLiveUrl] = useState("");
   const [liveDescription, setLiveDescription] = useState("");
-  const [activeAdminTab, setActiveAdminTab] = useState<"content" | "covers">("content");
+  const [activeAdminTab, setActiveAdminTab] = useState<"series" | "lessons" | "live" | "podcasts" | "sermons" | "covers">("series");
   const [uploadingCoverId, setUploadingCoverId] = useState<string | null>(null);
 
   const { data } = useQuery({
@@ -384,24 +384,60 @@ function AdminPage() {
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Para publicar uma live com chat, crie uma série chamada <strong>Ao Vivo</strong> e adicione o link da transmissão do YouTube como aula. O chat aparece no computador enquanto a live está ativa. No celular, os alunos abrem a live no YouTube para comentar.</p>
       </div>
 
-      <div role="tablist" aria-label="Áreas da administração" className="inline-flex rounded-2xl border border-border bg-card/70 p-1.5 shadow-lg shadow-black/10">
+      <div role="tablist" aria-label="Áreas da administração" className="flex w-full max-w-full gap-1 overflow-x-auto rounded-2xl border border-border bg-card/70 p-1.5 shadow-lg shadow-black/10 sm:w-fit">
         <button
           type="button"
           role="tab"
-          aria-selected={activeAdminTab === "content"}
-          onClick={() => setActiveAdminTab("content")}
-          className={activeAdminTab === "content" ? "flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md transition" : "flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground"}
+          aria-selected={activeAdminTab === "series"}
+          onClick={() => setActiveAdminTab("series")}
+          className={activeAdminTab === "series" ? "flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-md transition sm:px-4" : "flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground sm:px-4"}
         >
-          <Layers className="h-4 w-4" /> Conteúdo
+          <Layers className="h-4 w-4" /> Séries
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeAdminTab === "lessons"}
+          onClick={() => setActiveAdminTab("lessons")}
+          className={activeAdminTab === "lessons" ? "flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-md transition sm:px-4" : "flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground sm:px-4"}
+        >
+          <Video className="h-4 w-4" /> Aulas
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeAdminTab === "live"}
+          onClick={() => setActiveAdminTab("live")}
+          className={activeAdminTab === "live" ? "flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-md transition sm:px-4" : "flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground sm:px-4"}
+        >
+          <Video className="h-4 w-4" /> Ao vivo
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeAdminTab === "podcasts"}
+          onClick={() => setActiveAdminTab("podcasts")}
+          className={activeAdminTab === "podcasts" ? "flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-md transition sm:px-4" : "flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground sm:px-4"}
+        >
+          <Headphones className="h-4 w-4" /> Podcasts
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeAdminTab === "sermons"}
+          onClick={() => setActiveAdminTab("sermons")}
+          className={activeAdminTab === "sermons" ? "flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-md transition sm:px-4" : "flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground sm:px-4"}
+        >
+          <BookOpen className="h-4 w-4" /> Pregações
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={activeAdminTab === "covers"}
           onClick={() => setActiveAdminTab("covers")}
-          className={activeAdminTab === "covers" ? "flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md transition" : "flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground"}
+          className={activeAdminTab === "covers" ? "flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-md transition sm:px-4" : "flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground sm:px-4"}
         >
-          <Images className="h-4 w-4" /> Capas dos estudos
+          <Images className="h-4 w-4" /> Capas
         </button>
       </div>
 
@@ -459,9 +495,10 @@ function AdminPage() {
         </section>
       )}
 
-      {activeAdminTab === "content" && <>
+      {activeAdminTab !== "covers" && <>
       <div className="grid gap-8 lg:grid-cols-2">
         {/* New Series */}
+        {activeAdminTab === "series" && (
         <form onSubmit={handleCreateSeries} className="space-y-4 rounded-2xl border border-border bg-card p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <Layers className="h-5 w-5 text-ocean-glow" />
@@ -488,8 +525,10 @@ function AdminPage() {
             Criar Série
           </Button>
         </form>
+        )}
 
         {/* New Lesson */}
+        {activeAdminTab === "lessons" && (
         <form onSubmit={handleCreateLesson} className="space-y-4 rounded-2xl border border-border bg-card p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <Video className="h-5 w-5 text-ocean-glow" />
@@ -541,6 +580,8 @@ function AdminPage() {
             Adicionar Aula
           </Button>
         </form>
+        )}
+        {activeAdminTab === "live" && (
         <form onSubmit={handleCreateLive} className="space-y-4 rounded-2xl border border-red-500/25 bg-gradient-to-br from-red-500/10 via-card to-card p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold"><Video className="h-5 w-5 text-red-400" />Nova Transmissão ao Vivo</h2>
           <p className="text-sm text-muted-foreground">Cole o link da sua live do YouTube. A transmissão aparecerá na aba Ao Vivo, onde os alunos poderão assistir e comentar.</p>
@@ -555,6 +596,8 @@ function AdminPage() {
           )}
           <Button type="submit" className="w-full gap-1.5 bg-red-600 text-white hover:bg-red-700"><Plus className="h-4 w-4" />Publicar na aba Ao Vivo</Button>
         </form>
+        )}
+        {activeAdminTab === "podcasts" && (
         <form onSubmit={handleCreatePodcast} className="space-y-4 rounded-2xl border border-ocean-glow/25 bg-gradient-to-br from-primary/10 via-card to-card p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <Headphones className="h-5 w-5 text-ocean-glow" />
@@ -586,6 +629,9 @@ function AdminPage() {
             Adicionar Podcast
           </Button>
         </form>
+        )}
+        )}
+        {activeAdminTab === "sermons" && (
         <form onSubmit={handleCreateSermon} className="space-y-4 rounded-2xl border border-gold-reward/25 bg-gradient-to-br from-gold-reward/10 via-card to-card p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold"><BookOpen className="h-5 w-5 text-gold-reward" />Nova Pregação (YouTube)</h2>
           <p className="text-sm text-muted-foreground">A capa vem automaticamente do YouTube. Informe pregador, tema e passagem para ajudar os alunos a encontrar a mensagem.</p>
