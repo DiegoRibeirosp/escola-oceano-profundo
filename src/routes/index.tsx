@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, FileDown, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
+import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, Video, FileDown, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp, getYouTubeThumbnail } from "@/lib/youtube";
 import { getSeriesCoverUrl, resolveSeriesCoverUrls } from "@/lib/covers";
-import { isPodcastSeries, seriesAwardsCertificate } from "@/lib/rewards";
+import { isPodcastSeries, isSermonSeries, seriesAwardsCertificate } from "@/lib/rewards";
 import { Button } from "@/components/ui/button";
 
 const PUBLIC_SITE_URL = "https://id-preview--490e502c-e788-4d05-90d1-5e32915756ce.lovable.app";
@@ -63,7 +63,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { user, isAdmin } = useAuth();
   const [searchText, setSearchText] = useState("");
-  const [contentFilter, setContentFilter] = useState<"all" | "studies" | "podcasts">("all");
+  const [contentFilter, setContentFilter] = useState<"all" | "studies" | "podcasts" | "sermons">("all");
   const [showHowItWorks, setShowHowItWorks] = useState(false);
   const howItWorksRef = useRef<HTMLElement | null>(null);
 
@@ -120,7 +120,7 @@ function Index() {
   const lessonsList = catalog?.lessons ?? [];
   const liveSeries = seriesList.find((series) => series.title.trim().toLocaleLowerCase("pt-BR") === "ao vivo");
   const liveLessons = lessonsList.filter((lesson) => lesson.series_id === liveSeries?.id);
-  const courseSeriesList = seriesList.filter((series) => !["podcasts", "ao vivo"].includes(series.title.trim().toLocaleLowerCase("pt-BR")));
+  const courseSeriesList = seriesList.filter((series) => !["podcasts", "ao vivo"].includes(series.title.trim().toLocaleLowerCase("pt-BR")) && !isSermonSeries(series.title));
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -160,6 +160,8 @@ function Index() {
 
   const podcastSeries = seriesList.find((series) => series.title.trim().toLowerCase() === "podcasts");
   const podcastLessons = lessonsList.filter((lesson) => lesson.series_id === podcastSeries?.id);
+  const sermonSeries = seriesList.find((series) => isSermonSeries(series.title));
+  const sermonLessons = lessonsList.filter((lesson) => lesson.series_id === sermonSeries?.id);
   const progressMap = new Map((progressRows ?? []).map((p) => [p.lesson_id, p]));
 
   const featuredSeries = courseSeriesList.find((s) => s.is_featured) ?? courseSeriesList[0];
@@ -190,9 +192,12 @@ function Index() {
   const recentlyAddedSeries = [...visibleCourseSeries]
     .sort((a, b) => Date.parse(b.created_at || "") - Date.parse(a.created_at || ""))
     .slice(0, 6);
-  const isEmptyCatalog = !isLoading && !normalizedSearch && courseSeriesList.length === 0 && podcastLessons.length === 0 && liveLessons.length === 0;
+  const isEmptyCatalog = !isLoading && !normalizedSearch && courseSeriesList.length === 0 && podcastLessons.length === 0 && sermonLessons.length === 0 && liveLessons.length === 0;
   const visiblePodcastLessons = podcastLessons.filter((podcast) =>
     !normalizedSearch || `${podcast.title} ${podcast.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
+  );
+  const visibleSermonLessons = sermonLessons.filter((sermon) =>
+    !normalizedSearch || `${sermon.title} ${sermon.description} ${sermon.bible_verse_ref}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
   );
   const visibleContinueWatching = continueWatching.filter(({ lesson }) =>
     !normalizedSearch || `${lesson.title} ${lesson.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
@@ -313,6 +318,7 @@ function Index() {
           <div className="mt-8 flex flex-wrap gap-2 text-xs text-foreground/85">
             {courseSeriesList.length > 0 && <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><BookOpen className="h-3.5 w-3.5 text-ocean-glow" /> {courseSeriesList.length} séries de estudo</span>}
             {podcastLessons.length > 0 && <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><Headphones className="h-3.5 w-3.5 text-ocean-glow" /> {podcastLessons.length} podcasts</span>}
+            {sermonLessons.length > 0 && <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><Video className="h-3.5 w-3.5 text-ocean-glow" /> {sermonLessons.length} pregações</span>}
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur"><Sparkles className="h-3.5 w-3.5 text-gold-reward" /> Aprenda no seu ritmo</span>
           </div>
         </div>
@@ -405,6 +411,7 @@ function Index() {
                 ["all", "Tudo"],
                 ["studies", "Estudos"],
                 ["podcasts", "Podcasts"],
+                ["sermons", "Pregações"],
               ] as const).map(([key, label]) => (
                 <button
                   key={key}
@@ -429,7 +436,7 @@ function Index() {
             </div>)}
           </div>
         )}
-        {isEmptyCatalog && (
+        {isEmptyCatalog && (contentFilter === "all" || contentFilter === "studies") && (
           <section aria-labelledby="catalog-empty-title" className="rounded-2xl border border-ocean-glow/25 bg-gradient-to-br from-secondary/35 via-card to-ocean-deep/60 px-6 py-10 text-center sm:px-10 sm:py-14">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-gold-reward/40 bg-gold-reward/10 text-gold-reward"><BookOpen className="h-6 w-6" /></div>
             <h2 id="catalog-empty-title" className="mt-5 text-2xl font-semibold text-foreground">Novas séries em breve</h2>
@@ -439,9 +446,9 @@ function Index() {
             </Button>
           </section>
         )}
-        {contentFilter !== "podcasts" && renderSeriesShelf("Em destaque", featuredCatalogSeries)}
-        {contentFilter !== "podcasts" && renderSeriesShelf("Recém-adicionadas", recentlyAddedSeries)}
-        {!isEmptyCatalog && contentFilter !== "podcasts" && liveLessons.length > 0 && (
+        {contentFilter !== "podcasts" && contentFilter !== "sermons" && renderSeriesShelf("Em destaque", featuredCatalogSeries)}
+        {contentFilter !== "podcasts" && contentFilter !== "sermons" && renderSeriesShelf("Recém-adicionadas", recentlyAddedSeries)}
+        {!isEmptyCatalog && contentFilter !== "podcasts" && contentFilter !== "sermons" && liveLessons.length > 0 && (
           <section aria-label="Transmissões ao vivo" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
             <div className="mb-4 flex items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-red-400"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />Transmissões da Escola</span>
@@ -692,7 +699,7 @@ function Index() {
             );
           })
         ))}
-        {!isEmptyCatalog && contentFilter !== "studies" && <section id="podcasts" className="scroll-mt-24">
+        {(!isEmptyCatalog || contentFilter === "podcasts") && contentFilter !== "studies" && contentFilter !== "sermons" && <section id="podcasts" className="scroll-mt-24">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Ouça dentro do app</p>
@@ -757,7 +764,45 @@ function Index() {
             </div>
           )}
         </section>}
-        {normalizedSearch && ((contentFilter === "all" && visibleCourseSeries.length === 0 && visiblePodcastLessons.length === 0) || (contentFilter === "studies" && visibleCourseSeries.length === 0) || (contentFilter === "podcasts" && visiblePodcastLessons.length === 0)) && (
+        {(!isEmptyCatalog || contentFilter === "sermons") && contentFilter !== "studies" && contentFilter !== "podcasts" && <section id="pregacoes" className="scroll-mt-24">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Mensagens em vídeo</p>
+              <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold text-foreground sm:text-3xl">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-ocean-glow"><Video className="h-5 w-5" /></span>
+                Pregações
+              </h2>
+              <p className="mt-2 max-w-xl text-sm text-muted-foreground">Mensagens para assistir, organizadas por pregador e passagem bíblica.</p>
+            </div>
+            {sermonLessons.length > 0 && <span className="rounded-full border border-ocean-glow/25 bg-ocean-glow/10 px-3 py-1 text-xs font-medium text-ocean-glow">{sermonLessons.length} {sermonLessons.length === 1 ? "mensagem" : "mensagens"}</span>}
+          </div>
+          {(normalizedSearch ? visibleSermonLessons.length : sermonLessons.length) === 0 ? (
+            <div className="rounded-2xl border border-dashed border-ocean-glow/30 bg-gradient-to-br from-primary/10 via-card to-card p-8 text-center sm:p-10">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-ocean-glow"><Video className="h-6 w-6" /></div>
+              <h3 className="mt-4 text-lg font-semibold text-foreground">{normalizedSearch ? "Nenhuma pregação encontrada" : "Novas pregações em breve"}</h3>
+              <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{normalizedSearch ? "Tente outro termo de busca." : user && isAdmin ? "Adicione uma mensagem do YouTube pelo painel. A capa será criada automaticamente." : "Novas mensagens estarão disponíveis em breve."}</p>
+            </div>
+          ) : (
+            <div className="catalog-scroller flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4">
+              {visibleSermonLessons.map((sermon) => (
+                <Link key={sermon.id} to="/aula/$lessonId" params={{ lessonId: sermon.id }} className="group relative w-72 shrink-0 overflow-hidden rounded-2xl border border-border/80 bg-card ocean-card-hover">
+                  <div className="relative aspect-video overflow-hidden bg-ocean-deep">
+                    <img src={getYouTubeThumbnail(sermon.youtube_id)} alt={"Capa da pregação: " + sermon.title} loading="lazy" className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-ocean-deep/90 via-transparent to-transparent" />
+                    <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-ocean-deep/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-ocean-glow backdrop-blur">Pregação</span>
+                    <span className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform group-hover:scale-110"><Play className="ml-0.5 h-5 w-5 fill-current" /></span>
+                  </div>
+                  <div className="p-4">
+                    <h3 className="line-clamp-1 font-semibold text-foreground transition-colors group-hover:text-ocean-glow">{sermon.title}</h3>
+                    {sermon.bible_verse_ref && <p className="mt-1 text-xs font-medium text-ocean-glow">{sermon.bible_verse_ref}</p>}
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{sermon.description || "Toque para assistir a esta pregação."}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>}
+        {normalizedSearch && ((contentFilter === "all" && visibleCourseSeries.length === 0 && visiblePodcastLessons.length === 0 && visibleSermonLessons.length === 0) || (contentFilter === "studies" && visibleCourseSeries.length === 0) || (contentFilter === "podcasts" && visiblePodcastLessons.length === 0) || (contentFilter === "sermons" && visibleSermonLessons.length === 0)) && (
           <p className="rounded-2xl border border-dashed border-border bg-card/40 p-8 text-center text-sm text-muted-foreground">Não encontramos conteúdo com “{searchText}”. Tente outra busca.</p>
         )}
       </div>
