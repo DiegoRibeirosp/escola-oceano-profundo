@@ -10,7 +10,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Waves, Award, ShieldCheck, LogOut, Flame, Sparkles, User, Headphones, BookOpen, Menu, X, House, CircleUserRound, Download, Check } from "lucide-react";
+import { Waves, Award, ShieldCheck, LogOut, Flame, Sparkles, User, Headphones, BookOpen, Video, Menu, X, House, CircleUserRound, Download, Check } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -272,6 +272,7 @@ function TopNav() {
 
         <nav className="hidden items-center gap-1 sm:gap-2 md:flex" aria-label="Navegação principal">
           <Link to="/" className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow">Catálogo</Link>
+          <a href="/#ao-vivo" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"><Video className="h-4 w-4 text-red-400" /><span>Ao Vivo</span></a>
           <a href="/#podcasts" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"><Headphones className="h-4 w-4" /><span>Podcasts</span></a>
           <a href="/#pregacoes" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"><BookOpen className="h-4 w-4" /><span>Pregações</span></a>
           <Link to="/conquistas" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"><Award className="h-4 w-4" /><span>Conquistas</span></Link>
@@ -304,6 +305,7 @@ function TopNav() {
       {mobileMenuOpen && (
         <nav className="space-y-1 border-t border-border/60 bg-background/95 px-3 py-3 shadow-xl md:hidden" aria-label="Menu móvel">
           <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Waves className="h-4 w-4 text-ocean-glow" />Catálogo</Link>
+          <a href="/#ao-vivo" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Video className="h-4 w-4 text-red-400" />Ao Vivo</a>
           <a href="/#podcasts" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Headphones className="h-4 w-4 text-ocean-glow" />Podcasts</a>
           <a href="/#pregacoes" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><BookOpen className="h-4 w-4 text-gold-reward" />Pregações</a>
           <Link to="/conquistas" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Award className="h-4 w-4 text-gold-reward" />Conquistas</Link>
