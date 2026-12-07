@@ -456,16 +456,27 @@ function Index() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {liveLessons.map((lesson) => (
-                <Link key={lesson.id} to="/aula/$lessonId" params={{ lessonId: lesson.id }} className="group overflow-hidden rounded-2xl border border-red-500/20 bg-card transition hover:border-red-500/50 hover:shadow-lg hover:shadow-red-950/20">
-                  <div className="relative aspect-video overflow-hidden bg-ocean-deep">
-                    <img src={getYouTubeThumbnail(lesson.youtube_id)} alt={lesson.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                    <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />YouTube</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 p-4">
-                    <div className="min-w-0"><h3 className="truncate text-sm font-semibold text-foreground">{lesson.title}</h3><p className="mt-1 text-xs text-muted-foreground">Assista e comente</p></div>
-                    <span className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-red-600 px-4 text-xs font-semibold text-white">Entrar</span>
-                  </div>
-                </Link>
+                <article key={lesson.id} className="group overflow-hidden rounded-2xl border border-red-500/20 bg-card transition hover:border-red-500/50 hover:shadow-lg hover:shadow-red-950/20">
+                  <Link to="/aula/$lessonId" params={{ lessonId: lesson.id }} className="block">
+                    <div className="relative aspect-video overflow-hidden bg-ocean-deep">
+                      <img src={getYouTubeThumbnail(lesson.youtube_id)} alt={lesson.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                      <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />YouTube</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 p-4">
+                      <div className="min-w-0"><h3 className="truncate text-sm font-semibold text-foreground">{lesson.title}</h3><p className="mt-1 text-xs text-muted-foreground">Assista e comente</p></div>
+                      <span className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-red-600 px-4 text-xs font-semibold text-white">Entrar</span>
+                    </div>
+                  </Link>
+                  <a
+                    href={"https://wa.me/?text=" + encodeURIComponent("Estou assistindo à transmissão ao vivo " + lesson.title + " na Escola Oceano Profundo de Deus: https://oceanoprofundodedeus.lovable.app/aula/" + lesson.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mx-4 mb-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-emerald-500/35 px-4 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    Compartilhar no WhatsApp
+                  </a>
+                </article>
               ))}
             </div>
           </section>
