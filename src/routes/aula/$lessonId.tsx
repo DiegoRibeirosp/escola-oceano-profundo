@@ -17,7 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/youtube";
 import { exportNotesPdf } from "@/lib/pdf";
-import { isPodcastSeries, PODCAST_MEDAL_MILESTONES, seriesAwardsCertificate } from "@/lib/rewards";
+import { isPodcastSeries, isSermonSeries, PODCAST_MEDAL_MILESTONES, seriesAwardsCertificate } from "@/lib/rewards";
 import { YouTubeStudyPlayer, type YouTubePlayerHandle } from "@/components/YouTubeStudyPlayer";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -268,6 +268,7 @@ function LessonPage() {
       let msg = `Aula concluída! Você ganhou +${lesson.xp_reward} XP e está em ${nextStreak} dia(s) de sequência!`;
       const awardsCertificate = lessonData.series ? seriesAwardsCertificate(lessonData.series.title) : false;
       const isPodcast = Boolean(lessonData.series && isPodcastSeries(lessonData.series.title));
+      const isSermon = Boolean(lessonData.series && isSermonSeries(lessonData.series.title));
       if (isPodcast && lessonData.series && doneRows) {
         const eligibleMilestones = PODCAST_MEDAL_MILESTONES.filter((milestone) => doneRows.length >= milestone.threshold);
         if (eligibleMilestones.length > 0) {
@@ -300,7 +301,7 @@ function LessonPage() {
           { onConflict: "user_id,badge_key" },
         );
         msg = `Parabéns! Módulo "${lessonData.series.title}" concluído! Medalha "${badgeTitle}" e Certificado em PDF liberados!`;
-      } else if (lessonData.series && !awardsCertificate && !isPodcast && doneRows && doneRows.length >= siblingIds.length) {
+      } else if (lessonData.series && !awardsCertificate && !isPodcast && !isSermon && doneRows && doneRows.length >= siblingIds.length) {
         msg = `Parabéns! Você concluiu "${lessonData.series.title}" e ganhou +${lesson.xp_reward} XP nesta aula!`;
       }
 
