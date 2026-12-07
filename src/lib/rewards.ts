@@ -8,6 +8,11 @@ export function isPodcastSeries(title: string): boolean {
   return normalized.includes("podcast");
 }
 
+export function isSermonSeries(title: string): boolean {
+  const normalized = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("pt-BR");
+  return normalized.includes("pregacao") || normalized.includes("sermao");
+}
+
 export const PODCAST_MEDAL_MILESTONES = [
   { threshold: 3, key: "podcast-listener-3", title: "Ouvinte Atento" },
   { threshold: 10, key: "podcast-listener-10", title: "Mergulhador de Sabedoria" },
@@ -15,5 +20,5 @@ export const PODCAST_MEDAL_MILESTONES = [
 ] as const;
 
 export function seriesAwardsCertificate(title: string): boolean {
-  return !isDrawingBibleSeries(title) && !isPodcastSeries(title);
+  return !isDrawingBibleSeries(title) && !isPodcastSeries(title) && !isSermonSeries(title);
 }
