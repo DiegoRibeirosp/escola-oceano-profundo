@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp, getYouTubeThumbnail } from "@/lib/youtube";
 import { getSeriesCoverUrl, resolveSeriesCoverUrls } from "@/lib/covers";
-import { seriesAwardsCertificate } from "@/lib/rewards";
+import { isPodcastSeries, seriesAwardsCertificate } from "@/lib/rewards";
 import { Button } from "@/components/ui/button";
 
 const PUBLIC_SITE_URL = "https://id-preview--490e502c-e788-4d05-90d1-5e32915756ce.lovable.app";
@@ -25,7 +25,7 @@ const sampleTestimonials = [
 const faqItems = [
   { question: "É gratuito?", answer: "Sim. O acesso aos estudos disponíveis é gratuito. Você pode criar uma conta sem custo para acompanhar sua jornada." },
   { question: "Preciso fazer cadastro?", answer: "Sim. O cadastro gratuito é necessário para entrar no app, salvar o progresso das aulas e guardar suas anotações." },
-  { question: "Como funciona o certificado?", answer: "Ao concluir todas as aulas de uma série de estudo, você libera um certificado digital em PDF. O Desenho bíblico oferece somente recompensa em XP, sem certificado." },
+  { question: "Como funciona o certificado?", answer: "Ao concluir todas as aulas de uma série de estudo, você libera um certificado digital em PDF. Podcasts não geram certificados: eles dão XP e medalhas por quantidade de episódios ouvidos." },
   { question: "Funciona no celular?", answer: "Sim. A Escola pode ser acessada pelo navegador do celular, com páginas adaptadas para telas menores." },
 ];
 const footerPlaceholders = {
@@ -332,7 +332,7 @@ function Index() {
             { icon: BookOpen, title: "Escolha uma série de estudo", text: "Explore os temas e escolha por onde começar." },
             { icon: Play, title: "Assista sem sair do app", text: "A aula fica pertinho, sem perder o fio nem trocar de tela." },
             { icon: FileDown, title: "Anote no minuto exato da aula e exporte em PDF", text: "Guarde os aprendizados e leve suas anotações com você." },
-            { icon: Award, title: "Ganhe medalhas e certificados ao concluir", text: "Cada série concluída celebra sua dedicação." },
+            { icon: Award, title: "Ganhe medalhas e certificados", text: "Conclua séries de estudo para liberar certificados. Podcasts rendem medalhas especiais por escuta." },
           ].map(({ icon: Icon, title, text }, index) => (
             <article key={title} className="relative rounded-2xl border border-border/70 bg-gradient-to-b from-secondary/45 to-card/80 p-5 shadow-lg shadow-black/10 sm:p-6">
               <span className="absolute right-4 top-4 text-xs font-semibold tabular-nums text-muted-foreground/70">0{index + 1}</span>
@@ -592,7 +592,12 @@ function Index() {
                     <span>
                       {completedCount}/{seriesLessons.length} aulas concluídas
                     </span>
-                    {isSeriesComplete && (seriesAwardsCertificate(series.title) ? (
+                    {isSeriesComplete && (isPodcastSeries(series.title) ? (
+                      <Link to="/conquistas" className="inline-flex items-center gap-1 rounded-full bg-gold-reward/15 px-2.5 py-1 font-semibold text-gold-reward ring-1 ring-gold-reward/40">
+                        <Award className="h-3.5 w-3.5" />
+                        Medalhas por podcasts
+                      </Link>
+                    ) : seriesAwardsCertificate(series.title) ? (
                       <Link
                         to="/conquistas"
                         className="inline-flex items-center gap-1 rounded-full bg-gold-reward/15 px-2.5 py-1 font-semibold text-gold-reward ring-1 ring-gold-reward/40"
