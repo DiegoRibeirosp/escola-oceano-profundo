@@ -4,7 +4,7 @@ import { Award, Flame, Sparkles, FileDown, CheckCircle2, Lock } from "lucide-rea
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { exportCertificatePdf } from "@/lib/pdf";
-import { seriesAwardsCertificate } from "@/lib/rewards";
+import { isPodcastSeries, PODCAST_MEDAL_MILESTONES, seriesAwardsCertificate } from "@/lib/rewards";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/conquistas")({
@@ -61,6 +61,10 @@ function ConquistasPage() {
   const seriesList = (data?.series ?? []).filter((series) => seriesAwardsCertificate(series.title));
   const lessonsList = data?.lessons ?? [];
   const completedIds = data?.completedIds ?? new Set<string>();
+  const podcastSeries = (data?.series ?? []).find((series) => isPodcastSeries(series.title));
+  const podcastLessons = podcastSeries ? lessonsList.filter((lesson) => lesson.series_id === podcastSeries.id) : [];
+  const completedPodcastCount = podcastLessons.filter((lesson) => completedIds.has(lesson.id)).length;
+  const earnedBadgeKeys = new Set((data?.badges ?? []).map((badge) => badge.badge_key));
 
   return (
     <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 pb-20 sm:px-6">
@@ -95,9 +99,37 @@ function ConquistasPage() {
             <span className="text-xs font-semibold uppercase tracking-wider">Medalhas</span>
           </div>
           <p className="mt-2 text-3xl font-bold">{data?.badges.length ?? 0}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Conclua séries para desbloquear</p>
+          <p className="mt-1 text-xs text-muted-foreground">Conclua séries e ouça podcasts</p>
         </div>
       </div>
+
+      {/* Podcast listening medals */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-xl font-bold sm:text-2xl">Medalhas por Podcasts</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Ouça os episódios até o fim para ganhar XP e desbloquear medalhas. Podcasts não geram certificados.</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {PODCAST_MEDAL_MILESTONES.map((milestone) => {
+            const unlocked = earnedBadgeKeys.has(milestone.key) || completedPodcastCount >= milestone.threshold;
+            const progress = Math.min(100, Math.round((completedPodcastCount / milestone.threshold) * 100));
+            return (
+              <article key={milestone.key} className={`flex items-center gap-4 rounded-2xl border p-5 ${unlocked ? "border-gold-reward/45 bg-gradient-to-br from-gold-reward/10 to-card" : "border-border bg-card/70"}`}>
+                <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 ${unlocked ? "border-amber-100/70 bg-gradient-to-br from-amber-200 via-gold-reward to-amber-700 text-ocean-deep shadow-lg shadow-gold-reward/20" : "border-border bg-gradient-to-br from-secondary to-ocean-deep text-muted-foreground"}`}>
+                  {unlocked ? <Award className="h-7 w-7" /> : <Lock className="h-5 w-5" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold">{milestone.title}</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">{completedPodcastCount}/{milestone.threshold} podcasts concluídos</p>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
+                    <div className={`h-full rounded-full ${unlocked ? "bg-gold-reward" : "bg-ocean-glow"}`} style={{ width: `${progress}%` }} />
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Series Medals & Certificates */}
       <section className="space-y-4">
@@ -167,7 +199,7 @@ function ConquistasPage() {
         </div>
         {seriesList.length === 0 && (
           <p className="rounded-2xl border border-dashed border-border bg-card/50 p-6 text-center text-sm text-muted-foreground">
-            O Desenho bíblico recompensa suas aulas somente com XP. As séries com certificado aparecerão aqui.
+            As séries de estudo elegíveis aparecerão aqui. Podcasts liberam medalhas por escuta, sem certificado.
           </p>
         )}
       </section>
