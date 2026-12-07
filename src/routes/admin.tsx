@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Plus, Trash2, Video, Layers, Headphones, ImageUp, Images, LoaderCircle } from "lucide-react";
+import { ShieldCheck, Plus, Trash2, Video, Layers, Headphones, BookOpen, ImageUp, Images, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { extractYouTubeId, getYouTubeThumbnail } from "@/lib/youtube";
+import { isSermonSeries } from "@/lib/rewards";
 import { getSeriesCoverUrl, isExternalCoverUrl, resolveSeriesCoverUrls, STUDY_COVER_MAX_BYTES, STUDY_COVER_TYPES, STUDY_COVERS_BUCKET } from "@/lib/covers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,6 +46,11 @@ function AdminPage() {
   const [podcastTitle, setPodcastTitle] = useState("");
   const [podcastUrl, setPodcastUrl] = useState("");
   const [podcastDescription, setPodcastDescription] = useState("");
+  const [sermonTitle, setSermonTitle] = useState("");
+  const [sermonUrl, setSermonUrl] = useState("");
+  const [sermonPreacher, setSermonPreacher] = useState("");
+  const [sermonVerse, setSermonVerse] = useState("");
+  const [sermonDescription, setSermonDescription] = useState("");
   const [activeAdminTab, setActiveAdminTab] = useState<"content" | "covers">("content");
   const [uploadingCoverId, setUploadingCoverId] = useState<string | null>(null);
 
@@ -185,6 +191,60 @@ function AdminPage() {
     setPodcastUrl("");
     setPodcastDescription("");
     toast.success("Podcast adicionado! A capa do YouTube foi gerada automaticamente.");
+    await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
+    await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+  }
+
+  async function handleCreateSermon(e: React.FormEvent) {
+    e.preventDefault();
+    if (!sermonTitle.trim() || !sermonUrl.trim()) {
+      toast.error("Informe o título e o link do YouTube.");
+      return;
+    }
+    const youtubeId = extractYouTubeId(sermonUrl);
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(youtubeId)) {
+      toast.error("Esse link não parece ser um vídeo válido do YouTube.");
+      return;
+    }
+    let sermonSeriesId = data?.series.find((series) => isSermonSeries(series.title))?.id;
+    if (!sermonSeriesId) {
+      const { data: createdSeries, error: seriesError } = await supabase.from("series").insert({
+        title: "Pregações",
+        subtitle: "Mensagens em vídeo",
+        description: "Pregações da Escola Oceano Profundo de Deus.",
+        badge_name: "Mensageiro da Palavra",
+        sort_order: (data?.series.length ?? 0) + 1,
+      }).select("id").single();
+      if (seriesError || !createdSeries) {
+        toast.error(seriesError?.message || "Não foi possível preparar a aba Pregações.");
+        return;
+      }
+      sermonSeriesId = createdSeries.id;
+    }
+    const sermonDescriptionText = [
+      sermonPreacher.trim() ? "Pregador: " + sermonPreacher.trim() : "",
+      sermonDescription.trim(),
+    ].filter(Boolean).join(" · ");
+    const { error } = await supabase.from("lessons").insert({
+      series_id: sermonSeriesId,
+      title: sermonTitle.trim(),
+      description: sermonDescriptionText,
+      youtube_id: youtubeId,
+      bible_verse_ref: sermonVerse.trim(),
+      bible_verse_text: "",
+      xp_reward: 50,
+      sort_order: (data?.lessons.filter((lesson) => lesson.series_id === sermonSeriesId).length ?? 0) + 1,
+    });
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setSermonTitle("");
+    setSermonUrl("");
+    setSermonPreacher("");
+    setSermonVerse("");
+    setSermonDescription("");
+    toast.success("Pregação adicionada! A capa do YouTube foi gerada automaticamente.");
     await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
   }
@@ -460,6 +520,24 @@ function AdminPage() {
             <Plus className="h-4 w-4" />
             Adicionar Podcast
           </Button>
+        </form>
+        <form onSubmit={handleCreateSermon} className="space-y-4 rounded-2xl border border-gold-reward/25 bg-gradient-to-br from-gold-reward/10 via-card to-card p-6">
+          <h2 className="flex items-center gap-2 text-lg font-bold"><BookOpen className="h-5 w-5 text-gold-reward" />Nova Pregação (YouTube)</h2>
+          <p className="text-sm text-muted-foreground">A capa vem automaticamente do YouTube. Informe pregador, tema e passagem para ajudar os alunos a encontrar a mensagem.</p>
+          <div className="space-y-1.5"><Label htmlFor="sermonTitle">Título da pregação</Label><Input id="sermonTitle" value={sermonTitle} onChange={(e) => setSermonTitle(e.target.value)} placeholder="Ex: A fé que vence o medo" required /></div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5"><Label htmlFor="sermonPreacher">Pregador</Label><Input id="sermonPreacher" value={sermonPreacher} onChange={(e) => setSermonPreacher(e.target.value)} placeholder="Nome do pastor ou pregador" /></div>
+            <div className="space-y-1.5"><Label htmlFor="sermonVerse">Passagem bíblica</Label><Input id="sermonVerse" value={sermonVerse} onChange={(e) => setSermonVerse(e.target.value)} placeholder="Ex: Salmo 23" /></div>
+          </div>
+          <div className="space-y-1.5"><Label htmlFor="sermonUrl">Link do YouTube</Label><Input id="sermonUrl" value={sermonUrl} onChange={(e) => setSermonUrl(e.target.value)} placeholder="https://youtube.com/watch?v=..." required /></div>
+          <div className="space-y-1.5"><Label htmlFor="sermonDesc">Tema ou descrição</Label><Textarea id="sermonDesc" value={sermonDescription} onChange={(e) => setSermonDescription(e.target.value)} rows={2} placeholder="Qual é a mensagem principal?" /></div>
+          {sermonUrl.trim() && /^[a-zA-Z0-9_-]{11}$/.test(extractYouTubeId(sermonUrl)) && (
+            <div className="overflow-hidden rounded-xl border border-border bg-background">
+              <img src={getYouTubeThumbnail(extractYouTubeId(sermonUrl))} alt="Prévia da capa automática da pregação" className="aspect-video w-full object-cover" />
+              <p className="px-3 py-2 text-xs text-muted-foreground">Prévia automática da capa do YouTube</p>
+            </div>
+          )}
+          <Button type="submit" className="w-full gap-1.5"><Plus className="h-4 w-4" />Adicionar Pregação</Button>
         </form>
       </div>
 
