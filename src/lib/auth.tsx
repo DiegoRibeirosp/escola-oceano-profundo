@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setProfile(null);
     setIsAdmin(false);
-    await router.navigate({ to: "/auth", replace: true });
+    await router.navigate({ to: "/auth", search: { mode: undefined }, replace: true });
   }, [queryClient, router]);
 
   return (

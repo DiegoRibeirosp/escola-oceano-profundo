@@ -15,6 +15,13 @@
       "when": 1796530124967,
       "tag": "0001_grant_admin_to_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796619771878,
+      "tag": "0002_secure_study_cover_uploads",
+      "breakpoints": true
     }
   ]
 }

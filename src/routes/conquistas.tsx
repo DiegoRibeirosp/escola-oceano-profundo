@@ -4,6 +4,7 @@ import { Award, Flame, Sparkles, FileDown, CheckCircle2, Lock } from "lucide-rea
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { exportCertificatePdf } from "@/lib/pdf";
+import { seriesAwardsCertificate } from "@/lib/rewards";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/conquistas")({
@@ -51,13 +52,13 @@ function ConquistasPage() {
           Entre na sua conta para acompanhar sua sequência de dias, acumular XP e baixar certificados em PDF.
         </p>
         <Button asChild className="mt-6">
-          <Link to="/auth">Entrar ou criar conta</Link>
+          <Link to="/auth" search={{ mode: undefined }}>Entrar ou criar conta</Link>
         </Button>
       </div>
     );
   }
 
-  const seriesList = data?.series ?? [];
+  const seriesList = (data?.series ?? []).filter((series) => seriesAwardsCertificate(series.title));
   const lessonsList = data?.lessons ?? [];
   const completedIds = data?.completedIds ?? new Set<string>();
 
@@ -164,6 +165,11 @@ function ConquistasPage() {
             );
           })}
         </div>
+        {seriesList.length === 0 && (
+          <p className="rounded-2xl border border-dashed border-border bg-card/50 p-6 text-center text-sm text-muted-foreground">
+            O Desenho bíblico recompensa suas aulas somente com XP. As séries com certificado aparecerão aqui.
+          </p>
+        )}
       </section>
     </div>
   );

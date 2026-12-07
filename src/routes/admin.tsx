@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Plus, Trash2, Video, Layers, Headphones } from "lucide-react";
+import { ShieldCheck, Plus, Trash2, Video, Layers, Headphones, ImageUp, Images, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { extractYouTubeId, getYouTubeThumbnail } from "@/lib/youtube";
+import { getSeriesCoverUrl, isExternalCoverUrl, resolveSeriesCoverUrls, STUDY_COVER_MAX_BYTES, STUDY_COVER_TYPES, STUDY_COVERS_BUCKET } from "@/lib/covers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +45,8 @@ function AdminPage() {
   const [podcastTitle, setPodcastTitle] = useState("");
   const [podcastUrl, setPodcastUrl] = useState("");
   const [podcastDescription, setPodcastDescription] = useState("");
+  const [activeAdminTab, setActiveAdminTab] = useState<"content" | "covers">("content");
+  const [uploadingCoverId, setUploadingCoverId] = useState<string | null>(null);
 
   const { data } = useQuery({
     queryKey: ["admin-catalog"],
@@ -53,7 +56,7 @@ function AdminPage() {
         supabase.from("series").select("*").order("sort_order", { ascending: true }),
         supabase.from("lessons").select("*").order("sort_order", { ascending: true }),
       ]);
-      return { series: series ?? [], lessons: lessons ?? [] };
+      return { series: await resolveSeriesCoverUrls(series ?? []), lessons: lessons ?? [] };
     },
   });
 
@@ -68,7 +71,7 @@ function AdminPage() {
           Entre com uma conta que tenha permissão de administrador para gerenciar séries e aulas.
         </p>
         <Button asChild className="mt-6">
-          <Link to="/auth">Ir para o login</Link>
+          <Link to="/auth" search={{ mode: undefined }}>Ir para o login</Link>
         </Button>
       </div>
     );
@@ -186,6 +189,65 @@ function AdminPage() {
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
   }
 
+  async function handleCoverUpload(seriesId: string, file: File | undefined) {
+    if (!file || !user) return;
+    if (!STUDY_COVER_TYPES.includes(file.type as (typeof STUDY_COVER_TYPES)[number])) {
+      toast.error("Escolha uma imagem JPG, PNG ou WebP.");
+      return;
+    }
+    if (file.size > STUDY_COVER_MAX_BYTES) {
+      toast.error("A capa deve ter no máximo 5 MB.");
+      return;
+    }
+
+    setUploadingCoverId(seriesId);
+    const previousCover = seriesList.find((series) => series.id === seriesId)?.cover_url || "";
+    const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const coverPath = `${seriesId}/${crypto.randomUUID()}.${extension}`;
+
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from(STUDY_COVERS_BUCKET)
+        .upload(coverPath, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+
+      const { error: updateError } = await supabase.from("series").update({ cover_url: coverPath }).eq("id", seriesId);
+      if (updateError) {
+        await supabase.storage.from(STUDY_COVERS_BUCKET).remove([coverPath]);
+        throw updateError;
+      }
+
+      if (previousCover && !isExternalCoverUrl(previousCover)) {
+        await supabase.storage.from(STUDY_COVERS_BUCKET).remove([previousCover]);
+      }
+
+      toast.success("Capa atualizada! Ela já aparece no catálogo.");
+      await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
+      await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível enviar a capa.");
+    } finally {
+      setUploadingCoverId(null);
+    }
+  }
+
+  async function handleRemoveCover(seriesId: string) {
+    const previousCover = seriesList.find((series) => series.id === seriesId)?.cover_url || "";
+    if (!previousCover) return;
+
+    const { error } = await supabase.from("series").update({ cover_url: "" }).eq("id", seriesId);
+    if (error) {
+      toast.error("Não foi possível remover a capa.");
+      return;
+    }
+    if (!isExternalCoverUrl(previousCover)) {
+      await supabase.storage.from(STUDY_COVERS_BUCKET).remove([previousCover]);
+    }
+    toast.success("Capa removida. O catálogo voltou a usar a imagem do YouTube.");
+    await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
+    await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+  }
+
   async function handleDeleteLesson(id: string) {
     await supabase.from("lessons").delete().eq("id", id);
     toast.success("Aula removida.");
@@ -211,6 +273,82 @@ function AdminPage() {
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Para publicar uma live com chat, crie uma série chamada <strong>Ao Vivo</strong> e adicione o link da transmissão do YouTube como aula. O chat aparece no computador enquanto a live está ativa. No celular, os alunos abrem a live no YouTube para comentar.</p>
       </div>
 
+      <div role="tablist" aria-label="Áreas da administração" className="inline-flex rounded-2xl border border-border bg-card/70 p-1.5 shadow-lg shadow-black/10">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeAdminTab === "content"}
+          onClick={() => setActiveAdminTab("content")}
+          className={activeAdminTab === "content" ? "flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md transition" : "flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground"}
+        >
+          <Layers className="h-4 w-4" /> Conteúdo
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeAdminTab === "covers"}
+          onClick={() => setActiveAdminTab("covers")}
+          className={activeAdminTab === "covers" ? "flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md transition" : "flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground"}
+        >
+          <Images className="h-4 w-4" /> Capas dos estudos
+        </button>
+      </div>
+
+      {activeAdminTab === "covers" && (
+        <section role="tabpanel" aria-label="Capas dos estudos" className="space-y-6">
+          <div className="overflow-hidden rounded-3xl border border-ocean-glow/25 bg-gradient-to-br from-primary/15 via-card to-ocean-deep/70 p-6 shadow-xl shadow-black/15 sm:p-8">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ocean-glow/15 text-ocean-glow ring-1 ring-ocean-glow/30"><ImageUp className="h-6 w-6" /></span>
+            <h2 className="mt-4 text-2xl font-bold">Deixe cada estudo com a sua cara</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Envie uma imagem horizontal para cada série. A prévia mostra como a capa ficará nos cards modernos do catálogo.</p>
+            <p className="mt-3 text-xs font-medium text-ocean-glow">JPG, PNG ou WebP • até 5 MB • recomendado 1280 × 720</p>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {seriesList.map((series) => {
+              const firstLesson = lessonsList.find((lesson) => lesson.series_id === series.id);
+              const coverUrl = getSeriesCoverUrl(series) || (firstLesson ? getYouTubeThumbnail(firstLesson.youtube_id) : "");
+              const isUploading = uploadingCoverId === series.id;
+              return (
+                <article key={series.id} className="group overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/15 transition duration-300 hover:-translate-y-1 hover:border-ocean-glow/45">
+                  <div className="relative aspect-video overflow-hidden bg-gradient-to-br from-secondary via-ocean-deep to-background">
+                    {coverUrl ? <img src={coverUrl} alt={`Capa atual de ${series.title}`} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center text-ocean-glow"><Images className="h-12 w-12 opacity-60" /></div>}
+                    <div className="absolute inset-0 bg-gradient-to-t from-ocean-deep/95 via-transparent to-transparent" />
+                    <span className="absolute bottom-3 left-3 rounded-full border border-ocean-glow/25 bg-ocean-deep/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-ocean-glow backdrop-blur">{series.cover_url ? "Capa personalizada" : "Capa automática"}</span>
+                  </div>
+                  <div className="p-4">
+                    <h3 className="truncate text-lg font-bold">{series.title}</h3>
+                    <p className="mt-1 truncate text-xs text-muted-foreground">{series.subtitle || "Série de estudo"}</p>
+                    <Button asChild variant="outline" className="mt-4 min-h-11 w-full cursor-pointer gap-2 border-ocean-glow/35 hover:border-ocean-glow hover:bg-ocean-glow/10" disabled={isUploading}>
+                      <label>
+                        {isUploading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ImageUp className="h-4 w-4" />}
+                        {isUploading ? "Enviando capa..." : series.cover_url ? "Trocar capa" : "Enviar capa"}
+                        <input
+                          type="file"
+                          className="sr-only"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={isUploading}
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = "";
+                            void handleCoverUpload(series.id, file);
+                          }}
+                        />
+                      </label>
+                    </Button>
+                    {series.cover_url && (
+                      <Button type="button" variant="ghost" className="mt-1 min-h-10 w-full text-xs text-muted-foreground hover:text-destructive" disabled={isUploading} onClick={() => void handleRemoveCover(series.id)}>
+                        Remover capa personalizada
+                      </Button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {activeAdminTab === "content" && <>
       <div className="grid gap-8 lg:grid-cols-2">
         {/* New Series */}
         <form onSubmit={handleCreateSeries} className="space-y-4 rounded-2xl border border-border bg-card p-6">
@@ -363,6 +501,7 @@ function AdminPage() {
           ))}
         </div>
       </section>
+      </>}
     </div>
   );
 }

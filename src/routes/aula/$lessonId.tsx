@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/youtube";
 import { exportNotesPdf } from "@/lib/pdf";
+import { seriesAwardsCertificate } from "@/lib/rewards";
 import { YouTubeStudyPlayer, type YouTubePlayerHandle } from "@/components/YouTubeStudyPlayer";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,7 +38,7 @@ type StudyNoteCategory = "Ponto principal" | "Dúvida" | "Aplicação prática" 
 function parseStudyNote(content: string): { category: string; content: string } {
   const match = content.match(/^\[(Ponto principal|Dúvida|Aplicação prática|Oração)\]\s*/i);
   return match
-    ? { category: match[1], content: content.slice(match[0].length).trim() }
+    ? { category: match[1] ?? "Anotação livre", content: content.slice(match[0].length).trim() }
     : { category: "Anotação livre", content: content.trim() };
 }
 
@@ -265,7 +266,8 @@ function LessonPage() {
         .in("lesson_id", siblingIds);
 
       let msg = `Aula concluída! Você ganhou +${lesson.xp_reward} XP e está em ${nextStreak} dia(s) de sequência!`;
-      if (lessonData.series && doneRows && doneRows.length >= siblingIds.length) {
+      const awardsCertificate = lessonData.series ? seriesAwardsCertificate(lessonData.series.title) : false;
+      if (lessonData.series && awardsCertificate && doneRows && doneRows.length >= siblingIds.length) {
         const badgeTitle = lessonData.series.badge_name || `Mestre em ${lessonData.series.title}`;
         await supabase.from("user_badges").upsert(
           {
@@ -277,6 +279,8 @@ function LessonPage() {
           { onConflict: "user_id,badge_key" },
         );
         msg = `Parabéns! Módulo "${lessonData.series.title}" concluído! Medalha "${badgeTitle}" e Certificado em PDF liberados!`;
+      } else if (lessonData.series && !awardsCertificate && doneRows && doneRows.length >= siblingIds.length) {
+        msg = `Parabéns! Você concluiu "${lessonData.series.title}" e ganhou +${lesson.xp_reward} XP nesta aula!`;
       }
 
       setRewardBanner(msg);
@@ -472,7 +476,7 @@ function LessonPage() {
               </Button>
             ) : (
               <Button asChild size="sm">
-                <Link to="/auth">Entrar para ganhar XP</Link>
+                <Link to="/auth" search={{ mode: undefined }}>Entrar para ganhar XP</Link>
               </Button>
             )}
           </div>

@@ -5,6 +5,8 @@ import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headph
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp, getYouTubeThumbnail } from "@/lib/youtube";
+import { getSeriesCoverUrl, resolveSeriesCoverUrls } from "@/lib/covers";
+import { seriesAwardsCertificate } from "@/lib/rewards";
 import { Button } from "@/components/ui/button";
 
 const PUBLIC_SITE_URL = "https://id-preview--490e502c-e788-4d05-90d1-5e32915756ce.lovable.app";
@@ -23,7 +25,7 @@ const sampleTestimonials = [
 const faqItems = [
   { question: "É gratuito?", answer: "Sim. O acesso aos estudos disponíveis é gratuito. Você pode criar uma conta sem custo para acompanhar sua jornada." },
   { question: "Preciso fazer cadastro?", answer: "Sim. O cadastro gratuito é necessário para entrar no app, salvar o progresso das aulas e guardar suas anotações." },
-  { question: "Como funciona o certificado?", answer: "Ao concluir todas as aulas de uma série, você libera um certificado digital em PDF para guardar e compartilhar." },
+  { question: "Como funciona o certificado?", answer: "Ao concluir todas as aulas de uma série de estudo, você libera um certificado digital em PDF. O Desenho bíblico oferece somente recompensa em XP, sem certificado." },
   { question: "Funciona no celular?", answer: "Sim. A Escola pode ser acessada pelo navegador do celular, com páginas adaptadas para telas menores." },
 ];
 const footerPlaceholders = {
@@ -76,7 +78,7 @@ function Index() {
         supabase.from("series").select("*").order("sort_order", { ascending: true }),
         supabase.from("lessons").select("*").order("sort_order", { ascending: true }),
       ]);
-      return { series: series ?? [], lessons: lessons ?? [] };
+      return { series: await resolveSeriesCoverUrls(series ?? []), lessons: lessons ?? [] };
     },
   });
 
@@ -207,7 +209,7 @@ function Index() {
         <div className="catalog-scroller flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3">
           {items.map((series) => {
             const firstLesson = lessonsList.find((lesson) => lesson.series_id === series.id);
-            const coverUrl = series.cover_url || (firstLesson ? getYouTubeThumbnail(firstLesson.youtube_id) : "");
+            const coverUrl = getSeriesCoverUrl(series) || (firstLesson ? getYouTubeThumbnail(firstLesson.youtube_id) : "");
             const seriesLessons = lessonsList.filter((lesson) => lesson.series_id === series.id);
             const completedCount = seriesLessons.filter((lesson) => progressMap.get(lesson.id)?.completed).length;
             const pct = seriesLessons.length > 0 ? Math.round((completedCount / seriesLessons.length) * 100) : 0;
@@ -250,7 +252,7 @@ function Index() {
       <section className="relative min-h-[28rem] overflow-hidden border-b border-border/50 bg-gradient-to-b from-background via-secondary/55 to-ocean-deep sm:min-h-[34rem]">
         {featuredFirstLesson && (
           <img
-            src={getYouTubeThumbnail(featuredFirstLesson.youtube_id)}
+            src={featuredSeries ? getSeriesCoverUrl(featuredSeries) || getYouTubeThumbnail(featuredFirstLesson.youtube_id) : getYouTubeThumbnail(featuredFirstLesson.youtube_id)}
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-25 blur-[1px]"
@@ -590,7 +592,7 @@ function Index() {
                     <span>
                       {completedCount}/{seriesLessons.length} aulas concluídas
                     </span>
-                    {isSeriesComplete && (
+                    {isSeriesComplete && (seriesAwardsCertificate(series.title) ? (
                       <Link
                         to="/conquistas"
                         className="inline-flex items-center gap-1 rounded-full bg-gold-reward/15 px-2.5 py-1 font-semibold text-gold-reward ring-1 ring-gold-reward/40"
@@ -598,7 +600,12 @@ function Index() {
                         <Award className="h-3.5 w-3.5" />
                         Certificado liberado
                       </Link>
-                    )}
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-ocean-glow/15 px-2.5 py-1 font-semibold text-ocean-glow ring-1 ring-ocean-glow/40">
+                        <Sparkles className="h-3.5 w-3.5" />
+                        XP conquistado
+                      </span>
+                    ))}
                     <a
                       href={`https://wa.me/?text=${encodeURIComponent(`Confira a série ${series.title} na Escola Oceano Profundo de Deus: ${PUBLIC_SITE_URL}/#serie-${series.id}`)}`}
                       target="_blank"

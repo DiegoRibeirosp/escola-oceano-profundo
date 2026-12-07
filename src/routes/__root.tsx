@@ -95,6 +95,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "theme-color", content: "#0A1B33" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -110,7 +111,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/logo-escola.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/pwa-icon-192.svg" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { name: "theme-color", content: "#0A1B33" },
     ],
   }),
   shellComponent: RootShell,
@@ -176,7 +176,7 @@ function AppAccessGate() {
 
   useEffect(() => {
     if (!loading && !user && !isPublicPage) {
-      void router.navigate({ to: "/auth", replace: true });
+      void router.navigate({ to: "/auth", search: { mode: undefined }, replace: true });
     }
   }, [loading, user, isPublicPage, router]);
 
@@ -204,6 +204,7 @@ function AppExperience() {
         return () => window.clearTimeout(timer);
       }
     } catch { /* storage can be disabled; app still opens normally */ }
+    return undefined;
   }, []);
 
   useEffect(() => {
@@ -286,7 +287,7 @@ function TopNav() {
               <span className="hidden items-center gap-1.5 text-xs text-muted-foreground xl:flex"><User className="h-3.5 w-3.5" />{profile.full_name || user.email}</span>
               <Button variant="ghost" size="sm" onClick={signOut} className="gap-1.5 text-muted-foreground hover:text-foreground"><LogOut className="h-4 w-4" /><span>Sair</span></Button>
             </>
-          ) : <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90"><Link to="/auth">Entrar</Link></Button>}
+          ) : <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90"><Link to="/auth" search={{ mode: undefined }}>Entrar</Link></Button>}
         </div>
 
         <button
@@ -306,7 +307,7 @@ function TopNav() {
           <Link to="/conquistas" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Award className="h-4 w-4 text-gold-reward" />Conquistas</Link>
           {isAdmin && <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><ShieldCheck className="h-4 w-4 text-ocean-glow" />Administração</Link>}
           {user && profile && <div className="flex items-center justify-between border-t border-border/60 px-3 pt-3 text-xs text-muted-foreground"><span className="truncate">{profile.full_name || user.email}</span><span className="flex shrink-0 items-center gap-2 text-ocean-glow"><span>{profile.total_xp} XP</span><span className="h-1.5 w-12 overflow-hidden rounded-full bg-ocean-deep/80"><span className="xp-progress-fill block h-full rounded-full bg-gradient-to-r from-ocean-glow to-gold-reward" style={{ "--progress": String((profile.total_xp % 100) / 100) } as React.CSSProperties} /></span></span></div>}
-          {user ? <Button variant="ghost" onClick={() => { setMobileMenuOpen(false); void signOut(); }} className="mt-1 min-h-11 w-full justify-start gap-3 px-3 text-muted-foreground"><LogOut className="h-4 w-4" />Sair</Button> : <Button asChild className="mt-2 min-h-11 w-full"><Link to="/auth" onClick={() => setMobileMenuOpen(false)}>Entrar na sua conta</Link></Button>}
+          {user ? <Button variant="ghost" onClick={() => { setMobileMenuOpen(false); void signOut(); }} className="mt-1 min-h-11 w-full justify-start gap-3 px-3 text-muted-foreground"><LogOut className="h-4 w-4" />Sair</Button> : <Button asChild className="mt-2 min-h-11 w-full"><Link to="/auth" search={{ mode: undefined }} onClick={() => setMobileMenuOpen(false)}>Entrar na sua conta</Link></Button>}
         </nav>
       )}
     </header>
