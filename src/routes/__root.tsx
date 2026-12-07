@@ -192,6 +192,22 @@ function AppExperience() {
   const { user } = useAuth();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [showSplash, setShowSplash] = useState(false);
+  const [activeMobileNav, setActiveMobileNav] = useState("home");
+
+  useEffect(() => {
+    const syncActiveNav = () => {
+      const hash = window.location.hash;
+      if (hash === "#catalogo") setActiveMobileNav("studies");
+      else if (hash === "#ao-vivo") setActiveMobileNav("live");
+      else if (hash === "#podcasts") setActiveMobileNav("podcasts");
+      else if (pathname === "/conquistas") setActiveMobileNav("achievements");
+      else if (pathname === "/perfil") setActiveMobileNav("profile");
+      else setActiveMobileNav("home");
+    };
+    syncActiveNav();
+    window.addEventListener("hashchange", syncActiveNav);
+    return () => window.removeEventListener("hashchange", syncActiveNav);
+  }, [pathname]);
   const [installPrompt, setInstallPrompt] = useState<((() => Promise<void>) & { userChoice?: Promise<{ outcome: string }> }) | null>(null);
   const [showInstall, setShowInstall] = useState(false);
 
@@ -233,10 +249,12 @@ function AppExperience() {
   return <>
     {isAppScreen && <nav className="mobile-bottom-nav md:hidden" aria-label="Navegação do app">
       <span className="mobile-nav-indicator" aria-hidden="true" />
-      <Link to="/" className={pathname === "/" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={pathname === "/" ? "page" : undefined}><House /><span>Início</span></Link>
-      <a href="/#podcasts" className="mobile-nav-item"><Headphones /><span>Podcasts</span></a>
-      <Link to="/conquistas" className={pathname === "/conquistas" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={pathname === "/conquistas" ? "page" : undefined}><Award /><span>Conquistas</span></Link>
-      <Link to="/perfil" className={pathname === "/perfil" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={pathname === "/perfil" ? "page" : undefined}><CircleUserRound /><span>Perfil</span></Link>
+      <Link to="/" onClick={() => setActiveMobileNav("home")} className={activeMobileNav === "home" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={activeMobileNav === "home" ? "page" : undefined}><House /><span>Início</span></Link>
+      <a href="/#catalogo" onClick={() => setActiveMobileNav("studies")} className={activeMobileNav === "studies" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={activeMobileNav === "studies" ? "page" : undefined}><BookOpen /><span>Estudos</span></a>
+      <a href="/#ao-vivo" onClick={() => setActiveMobileNav("live")} className={activeMobileNav === "live" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={activeMobileNav === "live" ? "page" : undefined}><Video /><span>Ao Vivo</span></a>
+      <a href="/#podcasts" onClick={() => setActiveMobileNav("podcasts")} className={activeMobileNav === "podcasts" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={activeMobileNav === "podcasts" ? "page" : undefined}><Headphones /><span>Podcasts</span></a>
+      <Link to="/conquistas" onClick={() => setActiveMobileNav("achievements")} className={activeMobileNav === "achievements" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={activeMobileNav === "achievements" ? "page" : undefined}><Award /><span>Medalhas</span></Link>
+      <Link to="/perfil" onClick={() => setActiveMobileNav("profile")} className={activeMobileNav === "profile" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={activeMobileNav === "profile" ? "page" : undefined}><CircleUserRound /><span>Perfil</span></Link>
     </nav>}
     {showInstall && <div className="install-app-banner" role="status">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-gold-reward"><Download className="h-5 w-5" /></span>
