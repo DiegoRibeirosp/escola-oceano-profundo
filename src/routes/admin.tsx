@@ -663,7 +663,7 @@ function AdminPage() {
             <Label htmlFor="lSeries">Série</Label>
             <select
               id="lSeries"
-              value={lessonSeriesId || seriesList[0]?.id || ""}
+              value={lessonSeriesId || seriesList.find((s) => !isDrawingBibleSeries(s.title))?.id || ""}
               onChange={(e) => setLessonSeriesId(e.target.value)}
               className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
             >
@@ -846,7 +846,7 @@ function AdminPage() {
       <section className="space-y-4">
         <h2 className="text-xl font-bold">Séries e Aulas Cadastradas</h2>
         <div className="space-y-4">
-          {seriesList.map((s) => (
+          {seriesList.filter((s) => !isDrawingBibleSeries(s.title)).map((s) => (
             <div key={s.id} className="rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between gap-2">
                 <div>
