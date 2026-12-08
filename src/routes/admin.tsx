@@ -6,8 +6,9 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { extractYouTubeId, getYouTubeThumbnail } from "@/lib/youtube";
-import { isLiveBroadcastSeries, isSermonSeries } from "@/lib/rewards";
+import { isDrawingBibleSeries, isLiveBroadcastSeries, isSermonSeries } from "@/lib/rewards";
 import { getSeriesCoverUrl, isExternalCoverUrl, resolveSeriesCoverUrls, STUDY_COVER_MAX_BYTES, STUDY_COVER_TYPES, STUDY_COVERS_BUCKET } from "@/lib/covers";
+import { getLessonThumbnail, getLessonVideoExtension, isUploadedLesson, LESSON_VIDEO_MAX_BYTES, LESSON_VIDEO_TYPES, LESSON_VIDEOS_BUCKET, validateLessonVideoFile } from "@/lib/videos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,9 +18,9 @@ export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
       { title: "Painel Admin — Escola Oceano Profundo de Deus" },
-      { name: "description", content: "Gerencie séries, aulas do YouTube e versículos bíblicos." },
+      { name: "description", content: "Gerencie séries, vídeos enviados, aulas do YouTube e versículos bíblicos." },
       { property: "og:title", content: "Painel Admin — Escola Oceano Profundo de Deus" },
-      { property: "og:description", content: "Gerencie séries e aulas do YouTube." },
+      { property: "og:description", content: "Gerencie séries, envie vídeos pelo celular e cadastre aulas." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -39,6 +40,9 @@ function AdminPage() {
   const [lessonSeriesId, setLessonSeriesId] = useState("");
   const [lessonTitle, setLessonTitle] = useState("");
   const [lessonUrl, setLessonUrl] = useState("");
+  const [lessonSource, setLessonSource] = useState<"youtube" | "upload">("upload");
+  const [lessonVideoFile, setLessonVideoFile] = useState<File | null>(null);
+  const [creatingLesson, setCreatingLesson] = useState(false);
   const [lessonDesc, setLessonDesc] = useState("");
   const [verseRef, setVerseRef] = useState("");
   const [verseText, setVerseText] = useState("");
@@ -54,7 +58,10 @@ function AdminPage() {
   const [liveTitle, setLiveTitle] = useState("");
   const [liveUrl, setLiveUrl] = useState("");
   const [liveDescription, setLiveDescription] = useState("");
-  const [activeAdminTab, setActiveAdminTab] = useState<"series" | "lessons" | "live" | "podcasts" | "sermons" | "covers">("series");
+  const [drawingTitle, setDrawingTitle] = useState("");
+  const [drawingUrl, setDrawingUrl] = useState("");
+  const [drawingDescription, setDrawingDescription] = useState("");
+  const [activeAdminTab, setActiveAdminTab] = useState<"series" | "lessons" | "live" | "podcasts" | "sermons" | "drawings" | "covers">("series");
   const [uploadingCoverId, setUploadingCoverId] = useState<string | null>(null);
 
   const { data } = useQuery({
@@ -112,34 +119,75 @@ function AdminPage() {
   async function handleCreateLesson(e: React.FormEvent) {
     e.preventDefault();
     const targetSeries = lessonSeriesId || data?.series[0]?.id;
-    if (!targetSeries || !lessonTitle.trim() || !lessonUrl.trim()) {
-      toast.error("Preencha série, título e link do YouTube.");
+    if (!targetSeries || !lessonTitle.trim()) {
+      toast.error("Preencha a série e o título da aula.");
       return;
     }
-    const ytId = extractYouTubeId(lessonUrl);
-    const xp = Math.max(10, Number(xpReward) || 100);
-    const { error } = await supabase.from("lessons").insert({
-      series_id: targetSeries,
-      title: lessonTitle.trim(),
-      description: lessonDesc.trim(),
-      youtube_id: ytId,
-      bible_verse_ref: verseRef.trim(),
-      bible_verse_text: verseText.trim(),
-      xp_reward: xp,
-      sort_order: (data?.lessons.filter((l) => l.series_id === targetSeries).length ?? 0) + 1,
-    });
-    if (error) {
-      toast.error(error.message);
+
+    const usingUpload = lessonSource === "upload";
+    if (!usingUpload && !lessonUrl.trim()) {
+      toast.error("Informe o link do vídeo no YouTube.");
       return;
     }
-    setLessonTitle("");
-    setLessonUrl("");
-    setLessonDesc("");
-    setVerseRef("");
-    setVerseText("");
-    toast.success("Aula adicionada!");
-    await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
-    await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+    if (usingUpload && !lessonVideoFile) {
+      toast.error("Escolha um vídeo do seu celular ou computador.");
+      return;
+    }
+
+    const youtubeId = usingUpload ? "" : extractYouTubeId(lessonUrl);
+    if (!usingUpload && !/^[a-zA-Z0-9_-]{11}$/.test(youtubeId)) {
+      toast.error("Esse link não parece ser um vídeo válido do YouTube.");
+      return;
+    }
+    if (usingUpload && lessonVideoFile) {
+      const validationError = validateLessonVideoFile(lessonVideoFile);
+      if (validationError) {
+        toast.error(validationError);
+        return;
+      }
+    }
+
+    setCreatingLesson(true);
+    let uploadedPath = "";
+    try {
+      if (usingUpload && lessonVideoFile) {
+        const extension = getLessonVideoExtension(lessonVideoFile.type);
+        if (!extension) throw new Error("Formato de vídeo não suportado.");
+        uploadedPath = `${targetSeries}/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabase.storage
+          .from(LESSON_VIDEOS_BUCKET)
+          .upload(uploadedPath, lessonVideoFile, { contentType: lessonVideoFile.type, upsert: false });
+        if (uploadError) throw uploadError;
+      }
+
+      const { error } = await supabase.from("lessons").insert({
+        series_id: targetSeries,
+        title: lessonTitle.trim(),
+        description: lessonDesc.trim(),
+        youtube_id: youtubeId,
+        video_path: usingUpload ? uploadedPath : null,
+        bible_verse_ref: verseRef.trim(),
+        bible_verse_text: verseText.trim(),
+        xp_reward: Math.max(10, Number(xpReward) || 100),
+        sort_order: (data?.lessons.filter((lesson) => lesson.series_id === targetSeries).length ?? 0) + 1,
+      });
+      if (error) throw error;
+
+      setLessonTitle("");
+      setLessonUrl("");
+      setLessonVideoFile(null);
+      setLessonDesc("");
+      setVerseRef("");
+      setVerseText("");
+      toast.success(usingUpload ? "Vídeo enviado e aula publicada!" : "Aula do YouTube adicionada!");
+      await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
+      await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+    } catch (error) {
+      if (uploadedPath) await supabase.storage.from(LESSON_VIDEOS_BUCKET).remove([uploadedPath]);
+      toast.error(error instanceof Error ? error.message : "Não foi possível publicar a aula.");
+    } finally {
+      setCreatingLesson(false);
+    }
   }
 
   async function handleCreatePodcast(e: React.FormEvent) {
@@ -194,6 +242,57 @@ function AdminPage() {
     setPodcastUrl("");
     setPodcastDescription("");
     toast.success("Podcast adicionado! A capa do YouTube foi gerada automaticamente.");
+    await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
+    await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+  }
+
+  async function handleCreateDrawing(e: React.FormEvent) {
+    e.preventDefault();
+    if (!drawingTitle.trim() || !drawingUrl.trim()) {
+      toast.error("Informe o título e o link do desenho bíblico.");
+      return;
+    }
+    const youtubeId = extractYouTubeId(drawingUrl);
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(youtubeId)) {
+      toast.error("Esse link não parece ser um vídeo válido do YouTube.");
+      return;
+    }
+
+    let drawingSeriesId = data?.series.find((series) => isDrawingBibleSeries(series.title))?.id;
+    if (!drawingSeriesId) {
+      const { data: createdSeries, error: seriesError } = await supabase.from("series").insert({
+        title: "Desenho bíblico",
+        subtitle: "Histórias bíblicas em vídeo",
+        description: "Desenhos bíblicos para assistir em família.",
+        badge_name: "Amigo das Histórias Bíblicas",
+        sort_order: (data?.series.length ?? 0) + 1,
+      }).select("id").single();
+      if (seriesError || !createdSeries) {
+        toast.error(seriesError?.message || "Não foi possível preparar a área de desenhos bíblicos.");
+        return;
+      }
+      drawingSeriesId = createdSeries.id;
+    }
+
+    const { error } = await supabase.from("lessons").insert({
+      series_id: drawingSeriesId,
+      title: drawingTitle.trim(),
+      description: drawingDescription.trim(),
+      youtube_id: youtubeId,
+      bible_verse_ref: "",
+      bible_verse_text: "",
+      xp_reward: 0,
+      sort_order: (data?.lessons.filter((lesson) => lesson.series_id === drawingSeriesId).length ?? 0) + 1,
+    });
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    setDrawingTitle("");
+    setDrawingUrl("");
+    setDrawingDescription("");
+    toast.success("Desenho bíblico publicado na área dedicada.");
     await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
   }
@@ -360,14 +459,28 @@ function AdminPage() {
   }
 
   async function handleDeleteLesson(id: string) {
-    await supabase.from("lessons").delete().eq("id", id);
+    const lesson = lessonsList.find((item) => item.id === id);
+    const { error } = await supabase.from("lessons").delete().eq("id", id);
+    if (error) {
+      toast.error("Não foi possível remover a aula.");
+      return;
+    }
+    if (lesson?.video_path) await supabase.storage.from(LESSON_VIDEOS_BUCKET).remove([lesson.video_path]);
     toast.success("Aula removida.");
     await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
   }
 
   async function handleDeleteSeries(id: string) {
-    await supabase.from("series").delete().eq("id", id);
+    const videoPaths = lessonsList
+      .filter((lesson) => lesson.series_id === id && lesson.video_path)
+      .map((lesson) => lesson.video_path!);
+    const { error } = await supabase.from("series").delete().eq("id", id);
+    if (error) {
+      toast.error("Não foi possível remover a série.");
+      return;
+    }
+    if (videoPaths.length > 0) await supabase.storage.from(LESSON_VIDEOS_BUCKET).remove(videoPaths);
     toast.success("Série removida.");
     await queryClient.invalidateQueries({ queryKey: ["admin-catalog"] });
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
@@ -375,6 +488,8 @@ function AdminPage() {
 
   const seriesList = data?.series ?? [];
   const lessonsList = data?.lessons ?? [];
+  const drawingSeriesRow = seriesList.find((series) => isDrawingBibleSeries(series.title));
+  const drawingVideos = lessonsList.filter((lesson) => lesson.series_id === drawingSeriesRow?.id);
 
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6 pb-20">
@@ -433,6 +548,15 @@ function AdminPage() {
         <button
           type="button"
           role="tab"
+          aria-selected={activeAdminTab === "drawings"}
+          onClick={() => setActiveAdminTab("drawings")}
+          className={activeAdminTab === "drawings" ? "flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-md transition sm:px-4" : "flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground sm:px-4"}
+        >
+          <BookOpen className="h-4 w-4" /> Desenhos bíblicos
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeAdminTab === "covers"}
           onClick={() => setActiveAdminTab("covers")}
           className={activeAdminTab === "covers" ? "flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-md transition sm:px-4" : "flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted-foreground transition hover:bg-secondary hover:text-foreground sm:px-4"}
@@ -453,7 +577,7 @@ function AdminPage() {
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {seriesList.map((series) => {
               const firstLesson = lessonsList.find((lesson) => lesson.series_id === series.id);
-              const coverUrl = getSeriesCoverUrl(series) || (firstLesson ? getYouTubeThumbnail(firstLesson.youtube_id) : "");
+              const coverUrl = getSeriesCoverUrl(series) || (firstLesson ? getLessonThumbnail(firstLesson) : "");
               const isUploading = uploadingCoverId === series.id;
               return (
                 <article key={series.id} className="group overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/15 transition duration-300 hover:-translate-y-1 hover:border-ocean-glow/45">
@@ -532,8 +656,9 @@ function AdminPage() {
         <form onSubmit={handleCreateLesson} className="space-y-4 rounded-2xl border border-border bg-card p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <Video className="h-5 w-5 text-ocean-glow" />
-            Nova Aula (YouTube)
+            Nova Aula
           </h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">Envie um vídeo direto do celular ou use um link do YouTube. Nos dois casos, a aula roda dentro do app.</p>
           <div className="space-y-1.5">
             <Label htmlFor="lSeries">Série</Label>
             <select
@@ -542,7 +667,7 @@ function AdminPage() {
               onChange={(e) => setLessonSeriesId(e.target.value)}
               className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
             >
-              {seriesList.map((s) => (
+              {seriesList.filter((s) => !isDrawingBibleSeries(s.title)).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title}
                 </option>
@@ -553,10 +678,41 @@ function AdminPage() {
             <Label htmlFor="lTitle">Título da Aula</Label>
             <Input id="lTitle" value={lessonTitle} onChange={(e) => setLessonTitle(e.target.value)} placeholder="Ex: Aula 1: O Verbo se fez carne" required />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="lUrl">Link ou ID do vídeo no YouTube</Label>
-            <Input id="lUrl" value={lessonUrl} onChange={(e) => setLessonUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." required />
+          <div className="space-y-2">
+            <Label>Origem do vídeo</Label>
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-background/70 p-1.5">
+              <button type="button" aria-pressed={lessonSource === "upload"} onClick={() => setLessonSource("upload")} className={lessonSource === "upload" ? "min-h-11 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-md" : "min-h-11 rounded-lg px-3 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"}>
+                Enviar vídeo
+              </button>
+              <button type="button" aria-pressed={lessonSource === "youtube"} onClick={() => setLessonSource("youtube")} className={lessonSource === "youtube" ? "min-h-11 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-md" : "min-h-11 rounded-lg px-3 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"}>
+                Link do YouTube
+              </button>
+            </div>
           </div>
+          {lessonSource === "youtube" ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="lUrl">Link ou ID do vídeo no YouTube</Label>
+              <Input id="lUrl" value={lessonUrl} onChange={(e) => setLessonUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." />
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="lVideo">Vídeo da aula</Label>
+              <label htmlFor="lVideo" className="flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-ocean-glow/45 bg-ocean-glow/5 px-4 py-4 text-center transition hover:bg-ocean-glow/10">
+                <Video className="mb-2 h-6 w-6 text-ocean-glow" />
+                <span className="text-sm font-semibold text-foreground">{lessonVideoFile ? lessonVideoFile.name : "Escolher vídeo do celular"}</span>
+                <span className="mt-1 text-xs text-muted-foreground">{lessonVideoFile ? `${(lessonVideoFile.size / 1024 / 1024).toFixed(1)} MB` : `MP4, MOV, M4V ou WebM • até ${Math.round(LESSON_VIDEO_MAX_BYTES / 1024 / 1024)} MB`}</span>
+              </label>
+              <input
+                key={lessonVideoFile ? `${lessonVideoFile.name}-${lessonVideoFile.lastModified}` : "no-lesson-video"}
+                id="lVideo"
+                type="file"
+                className="sr-only"
+                accept={LESSON_VIDEO_TYPES.join(",")}
+                onChange={(event) => setLessonVideoFile(event.target.files?.[0] ?? null)}
+              />
+              <p className="text-xs text-muted-foreground">Para abrir em qualquer aparelho, prefira MP4. O envio pode levar alguns minutos; mantenha esta página aberta.</p>
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="lVerse">Versículo (referência)</Label>
@@ -575,9 +731,9 @@ function AdminPage() {
             <Label htmlFor="lDesc">Resumo da aula</Label>
             <Input id="lDesc" value={lessonDesc} onChange={(e) => setLessonDesc(e.target.value)} />
           </div>
-          <Button type="submit" className="w-full gap-1.5">
-            <Plus className="h-4 w-4" />
-            Adicionar Aula
+          <Button type="submit" className="min-h-11 w-full gap-1.5" disabled={creatingLesson}>
+            {creatingLesson ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+            {creatingLesson && lessonSource === "upload" ? "Enviando vídeo... não feche a página" : "Publicar Aula"}
           </Button>
         </form>
         )}
@@ -630,7 +786,6 @@ function AdminPage() {
           </Button>
         </form>
         )}
-        )}
         {activeAdminTab === "sermons" && (
         <form onSubmit={handleCreateSermon} className="space-y-4 rounded-2xl border border-gold-reward/25 bg-gradient-to-br from-gold-reward/10 via-card to-card p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold"><BookOpen className="h-5 w-5 text-gold-reward" />Nova Pregação (YouTube)</h2>
@@ -650,8 +805,43 @@ function AdminPage() {
           )}
           <Button type="submit" className="w-full gap-1.5"><Plus className="h-4 w-4" />Adicionar Pregação</Button>
         </form>
+        )}
       </div>
 
+        {activeAdminTab === "drawings" && (
+          <form onSubmit={handleCreateDrawing} className="space-y-4 rounded-2xl border border-gold-reward/25 bg-gradient-to-br from-gold-reward/10 via-card to-card p-6">
+            <h2 className="flex items-center gap-2 text-lg font-bold"><BookOpen className="h-5 w-5 text-gold-reward" />Novo desenho bíblico</h2>
+            <p className="text-sm text-muted-foreground">Cadastre histórias bíblicas em vídeo. Elas aparecem em uma área própria do catálogo, separadas das séries de estudo.</p>
+            <div className="space-y-1.5"><Label htmlFor="drawingTitle">Título do desenho</Label><Input id="drawingTitle" value={drawingTitle} onChange={(e) => setDrawingTitle(e.target.value)} placeholder="Ex: Davi e Golias" required /></div>
+            <div className="space-y-1.5"><Label htmlFor="drawingUrl">Link do YouTube</Label><Input id="drawingUrl" value={drawingUrl} onChange={(e) => setDrawingUrl(e.target.value)} placeholder="https://youtube.com/watch?v=..." required /></div>
+            <div className="space-y-1.5"><Label htmlFor="drawingDescription">Descrição curta</Label><Textarea id="drawingDescription" value={drawingDescription} onChange={(e) => setDrawingDescription(e.target.value)} rows={2} placeholder="Uma frase para apresentar a história" /></div>
+            {drawingUrl.trim() && /^[a-zA-Z0-9_-]{11}$/.test(extractYouTubeId(drawingUrl)) && (
+              <div className="overflow-hidden rounded-xl border border-border bg-background">
+                <img src={getYouTubeThumbnail(extractYouTubeId(drawingUrl))} alt="Prévia da capa automática do desenho bíblico" className="aspect-video w-full object-cover" />
+                <p className="px-3 py-2 text-xs text-muted-foreground">Prévia automática da capa do YouTube</p>
+              </div>
+            )}
+            <Button type="submit" className="w-full gap-1.5"><Plus className="h-4 w-4" />Publicar desenho bíblico</Button>
+          </form>
+        )}
+      {activeAdminTab === "drawings" && (
+        <section aria-label="Desenhos bíblicos publicados" className="space-y-3 rounded-2xl border border-gold-reward/20 bg-card p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">Desenhos bíblicos publicados</h2>
+            <span className="text-xs text-muted-foreground">{drawingVideos.length} {drawingVideos.length === 1 ? "vídeo" : "vídeos"}</span>
+          </div>
+          {drawingVideos.length === 0 ? <p className="text-sm text-muted-foreground">Os vídeos cadastrados aparecerão aqui.</p> : (
+            <div className="space-y-2">
+              {drawingVideos.map((drawing) => (
+                <div key={drawing.id} className="flex items-center justify-between gap-3 rounded-xl bg-secondary/40 px-3 py-2.5">
+                  <span className="min-w-0 truncate text-sm font-medium">{drawing.title}</span>
+                  <Button type="button" variant="ghost" size="sm" aria-label={"Remover " + drawing.title} className="shrink-0 text-destructive" onClick={() => void handleDeleteLesson(drawing.id)}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       {/* Catalog overview */}
       <section className="space-y-4">
         <h2 className="text-xl font-bold">Séries e Aulas Cadastradas</h2>
@@ -663,7 +853,7 @@ function AdminPage() {
                   <h3 className="font-bold text-foreground">{s.title}</h3>
                   <p className="text-xs text-muted-foreground">{s.subtitle}</p>
                 </div>
-                <Button size="sm" variant="ghost" onClick={() => void handleDeleteSeries(s.id)} className="text-destructive">
+                <Button size="sm" variant="ghost" aria-label={`Remover série ${s.title}`} onClick={() => void handleDeleteSeries(s.id)} className="text-destructive">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -673,13 +863,13 @@ function AdminPage() {
                   .map((l) => (
                     <div key={l.id} className="flex items-center justify-between rounded-lg bg-secondary/40 px-3 py-2 text-sm">
                       <span className="truncate">
-                        {l.title} <span className="text-xs text-ocean-glow">({l.youtube_id})</span>
+                        {l.title} <span className="text-xs text-ocean-glow">({isUploadedLesson(l) ? "Vídeo enviado" : l.youtube_id})</span>
                       </span>
                       <button
                         type="button"
                         onClick={() => void handleDeleteLesson(l.id)}
                         className="text-muted-foreground hover:text-destructive"
-                        aria-label="Remover aula"
+                        aria-label={`Remover aula ${l.title}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
