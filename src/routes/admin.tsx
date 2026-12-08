@@ -708,7 +708,7 @@ function AdminPage() {
                   <h3 className="font-bold text-foreground">{s.title}</h3>
                   <p className="text-xs text-muted-foreground">{s.subtitle}</p>
                 </div>
-                <Button size="sm" variant="ghost" onClick={() => void handleDeleteSeries(s.id)} className="text-destructive">
+                <Button size="sm" variant="ghost" aria-label={`Remover série ${s.title}`} onClick={() => void handleDeleteSeries(s.id)} className="text-destructive">
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -724,7 +724,7 @@ function AdminPage() {
                         type="button"
                         onClick={() => void handleDeleteLesson(l.id)}
                         className="text-muted-foreground hover:text-destructive"
-                        aria-label="Remover aula"
+                        aria-label={`Remover aula ${l.title}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
