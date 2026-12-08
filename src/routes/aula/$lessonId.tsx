@@ -19,6 +19,8 @@ import { formatTimestamp } from "@/lib/youtube";
 import { exportNotesPdf } from "@/lib/pdf";
 import { isLiveBroadcastSeries, isPodcastSeries, isSermonSeries, PODCAST_MEDAL_MILESTONES, seriesAwardsCertificate } from "@/lib/rewards";
 import { YouTubeStudyPlayer, type YouTubePlayerHandle } from "@/components/YouTubeStudyPlayer";
+import { NativeVideoStudyPlayer } from "@/components/NativeVideoStudyPlayer";
+import { getSignedLessonVideoUrl } from "@/lib/videos.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -109,7 +111,8 @@ function LessonPage() {
         supabase.from("series").select("*").eq("id", lesson.series_id).maybeSingle(),
         supabase.from("lessons").select("*").eq("series_id", lesson.series_id).order("sort_order", { ascending: true }),
       ]);
-      return { lesson, series, siblings: siblings ?? [] };
+      const videoUrl = lesson.video_path ? await getSignedLessonVideoUrl({ data: { lessonId: lesson.id } }) : "";
+      return { lesson, series, siblings: siblings ?? [], videoUrl };
     },
   });
 
@@ -216,12 +219,13 @@ function LessonPage() {
     const lesson = lessonData.lesson;
     const alreadyCompleted = Boolean(progress?.completed);
 
+    const actualDuration = Math.max(1, Math.floor(playerRef.current?.getDuration() || lesson.duration_seconds || 1));
     const { error: progressError } = await supabase.from("lesson_progress").upsert(
       {
         user_id: user.id,
         lesson_id: lesson.id,
-        watched_seconds: Math.max(Math.floor(currentSec), lesson.duration_seconds),
-        duration_seconds: lesson.duration_seconds,
+        watched_seconds: Math.max(Math.floor(currentSec), actualDuration),
+        duration_seconds: actualDuration,
         completed: true,
         completed_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
@@ -232,8 +236,8 @@ function LessonPage() {
       toast.error("Não foi possível salvar a conclusão da aula.");
       return;
     }
-    lastSavedSecRef.current = lesson.duration_seconds;
-    lastAttemptSecRef.current = lesson.duration_seconds;
+    lastSavedSecRef.current = actualDuration;
+    lastAttemptSecRef.current = actualDuration;
 
     if (!alreadyCompleted && profile) {
       const today = new Date().toISOString().slice(0, 10);
@@ -418,7 +422,7 @@ function LessonPage() {
 
   const { lesson, series, siblings } = lessonData;
   const isLiveSeries = series?.title.trim().toLocaleLowerCase("pt-BR") === "ao vivo";
-  const liveChatUrl = chatDomain ? `https://www.youtube.com/live_chat?v=${lesson.youtube_id}&embed_domain=${encodeURIComponent(chatDomain)}` : "";
+  const liveChatUrl = chatDomain && lesson.youtube_id ? `https://www.youtube.com/live_chat?v=${lesson.youtube_id}&embed_domain=${encodeURIComponent(chatDomain)}` : "";
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 pb-20">
@@ -458,21 +462,38 @@ function LessonPage() {
             </p>
           )}
           <div className="mx-auto w-full">
-            <YouTubeStudyPlayer
-              ref={playerRef}
-              videoId={lesson.youtube_id}
-              initialSeconds={progress?.watched_seconds ?? 0}
-              onTimeUpdate={handleTimeUpdate}
-              onPause={() => {
-                const player = playerRef.current;
-                void persistProgress(
-                  player?.getCurrentTime() ?? currentSec,
-                  player?.getDuration() ?? lesson.duration_seconds,
-                  true,
-                );
-              }}
-              onEnded={triggerCompleteLesson}
-            />
+            {lesson.video_path ? (
+              lessonData.videoUrl ? (
+                <NativeVideoStudyPlayer
+                  ref={playerRef}
+                  src={lessonData.videoUrl}
+                  title={lesson.title}
+                  initialSeconds={progress?.watched_seconds ?? 0}
+                  onTimeUpdate={handleTimeUpdate}
+                  onPause={() => {
+                    const player = playerRef.current;
+                    void persistProgress(player?.getCurrentTime() ?? currentSec, player?.getDuration() ?? lesson.duration_seconds, true);
+                  }}
+                  onEnded={triggerCompleteLesson}
+                />
+              ) : (
+                <div className="mx-auto flex aspect-video w-[82vw] max-w-[42rem] items-center justify-center rounded-2xl border border-border bg-ocean-deep p-6 text-center text-sm text-muted-foreground sm:w-full">
+                  Não foi possível carregar o vídeo enviado. Atualize a página para tentar novamente.
+                </div>
+              )
+            ) : (
+              <YouTubeStudyPlayer
+                ref={playerRef}
+                videoId={lesson.youtube_id}
+                initialSeconds={progress?.watched_seconds ?? 0}
+                onTimeUpdate={handleTimeUpdate}
+                onPause={() => {
+                  const player = playerRef.current;
+                  void persistProgress(player?.getCurrentTime() ?? currentSec, player?.getDuration() ?? lesson.duration_seconds, true);
+                }}
+                onEnded={triggerCompleteLesson}
+              />
+            )}
           </div>
         </div>
 

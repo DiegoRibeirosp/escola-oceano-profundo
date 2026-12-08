@@ -120,6 +120,7 @@ export type Database = {
           series_id: string
           sort_order: number
           title: string
+          video_path: string | null
           xp_reward: number
           youtube_id: string
         }
@@ -134,6 +135,7 @@ export type Database = {
           series_id: string
           sort_order?: number
           title: string
+          video_path?: string | null
           xp_reward?: number
           youtube_id: string
         }
@@ -147,6 +149,7 @@ export type Database = {
           series_id?: string
           sort_order?: number
           title?: string
+          video_path?: string | null
           xp_reward?: number
           youtube_id?: string
         }

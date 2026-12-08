@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, Video, FileDown, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { formatTimestamp, getYouTubeThumbnail } from "@/lib/youtube";
+import { formatTimestamp } from "@/lib/youtube";
+import { getLessonThumbnail } from "@/lib/videos";
 import { getSeriesCoverUrl, resolveSeriesCoverUrls } from "@/lib/covers";
 import { isPodcastSeries, isSermonSeries, seriesAwardsCertificate } from "@/lib/rewards";
 import { Button } from "@/components/ui/button";
@@ -214,7 +215,7 @@ function Index() {
         <div className="catalog-scroller flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3">
           {items.map((series) => {
             const firstLesson = lessonsList.find((lesson) => lesson.series_id === series.id);
-            const coverUrl = getSeriesCoverUrl(series) || (firstLesson ? getYouTubeThumbnail(firstLesson.youtube_id) : "");
+            const coverUrl = getSeriesCoverUrl(series) || (firstLesson ? getLessonThumbnail(firstLesson) : "");
             const seriesLessons = lessonsList.filter((lesson) => lesson.series_id === series.id);
             const completedCount = seriesLessons.filter((lesson) => progressMap.get(lesson.id)?.completed).length;
             const pct = seriesLessons.length > 0 ? Math.round((completedCount / seriesLessons.length) * 100) : 0;
@@ -257,7 +258,7 @@ function Index() {
       <section className="relative min-h-[28rem] overflow-hidden border-b border-border/50 bg-gradient-to-b from-background via-secondary/55 to-ocean-deep sm:min-h-[34rem]">
         {featuredFirstLesson && (
           <img
-            src={featuredSeries ? getSeriesCoverUrl(featuredSeries) || getYouTubeThumbnail(featuredFirstLesson.youtube_id) : getYouTubeThumbnail(featuredFirstLesson.youtube_id)}
+            src={featuredSeries ? getSeriesCoverUrl(featuredSeries) || getLessonThumbnail(featuredFirstLesson) : getLessonThumbnail(featuredFirstLesson)}
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-25 blur-[1px]"
@@ -466,7 +467,7 @@ function Index() {
               {liveLessons.map((lesson) => (
                 <Link key={lesson.id} to="/aula/$lessonId" params={{ lessonId: lesson.id }} className="group overflow-hidden rounded-2xl border border-red-500/20 bg-card transition hover:border-red-500/50 hover:shadow-lg hover:shadow-red-950/20">
                   <div className="relative aspect-video overflow-hidden bg-ocean-deep">
-                    <img src={getYouTubeThumbnail(lesson.youtube_id)} alt={lesson.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <img src={getLessonThumbnail(lesson)} alt={lesson.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />YouTube</span>
                   </div>
                   <div className="flex items-center justify-between gap-3 p-4">
@@ -502,7 +503,7 @@ function Index() {
                   >
                     <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                       <img
-                        src={getYouTubeThumbnail(lesson.youtube_id)}
+                        src={getLessonThumbnail(lesson)}
                         alt={lesson.title}
                         className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
                       />
@@ -551,7 +552,7 @@ function Index() {
                   >
                     <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                       <img
-                        src={getYouTubeThumbnail(lesson.youtube_id)}
+                        src={getLessonThumbnail(lesson)}
                         alt={`Capa de ${lesson.title}`}
                         loading="lazy"
                         className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
@@ -668,7 +669,7 @@ function Index() {
                         >
                           <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                             <img
-                              src={getYouTubeThumbnail(lesson.youtube_id)}
+                              src={getLessonThumbnail(lesson)}
                               alt={lesson.title}
                               className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
                             />
@@ -747,7 +748,7 @@ function Index() {
                 >
                   <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                     <img
-                      src={getYouTubeThumbnail(podcast.youtube_id)}
+                      src={getLessonThumbnail(podcast)}
                       alt={`Capa do podcast: ${podcast.title}`}
                       loading="lazy"
                       className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
@@ -796,7 +797,7 @@ function Index() {
               {visibleSermonLessons.map((sermon) => (
                 <Link key={sermon.id} to="/aula/$lessonId" params={{ lessonId: sermon.id }} className="group relative w-72 shrink-0 overflow-hidden rounded-2xl border border-border/80 bg-card ocean-card-hover">
                   <div className="relative aspect-video overflow-hidden bg-ocean-deep">
-                    <img src={getYouTubeThumbnail(sermon.youtube_id)} alt={"Capa da pregação: " + sermon.title} loading="lazy" className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105" />
+                    <img src={getLessonThumbnail(sermon)} alt={"Capa da pregação: " + sermon.title} loading="lazy" className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105" />
                     <div className="absolute inset-0 bg-gradient-to-t from-ocean-deep/90 via-transparent to-transparent" />
                     <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-ocean-deep/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-ocean-glow backdrop-blur">Pregação</span>
                     <span className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform group-hover:scale-110"><Play className="ml-0.5 h-5 w-5 fill-current" /></span>
