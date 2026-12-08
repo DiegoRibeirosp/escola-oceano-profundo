@@ -4,9 +4,10 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, Video, FileDown, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { formatTimestamp, getYouTubeThumbnail } from "@/lib/youtube";
+import { formatTimestamp } from "@/lib/youtube";
+import { getLessonThumbnail } from "@/lib/videos";
 import { getSeriesCoverUrl, resolveSeriesCoverUrls } from "@/lib/covers";
-import { isPodcastSeries, isSermonSeries, seriesAwardsCertificate } from "@/lib/rewards";
+import { isDrawingBibleSeries, isPodcastSeries, isSermonSeries, seriesAwardsCertificate } from "@/lib/rewards";
 import { Button } from "@/components/ui/button";
 
 const PUBLIC_SITE_URL = "https://id-preview--490e502c-e788-4d05-90d1-5e32915756ce.lovable.app";
@@ -63,7 +64,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { user, isAdmin } = useAuth();
   const [searchText, setSearchText] = useState("");
-  const [contentFilter, setContentFilter] = useState<"all" | "studies" | "podcasts" | "sermons" | "live">("all");
+  const [contentFilter, setContentFilter] = useState<"all" | "studies" | "drawings" | "podcasts" | "sermons" | "live">("all");
   const [showHowItWorks, setShowHowItWorks] = useState(false);
   const howItWorksRef = useRef<HTMLElement | null>(null);
 
@@ -120,7 +121,9 @@ function Index() {
   const lessonsList = catalog?.lessons ?? [];
   const liveSeries = seriesList.find((series) => series.title.trim().toLocaleLowerCase("pt-BR") === "ao vivo");
   const liveLessons = lessonsList.filter((lesson) => lesson.series_id === liveSeries?.id);
-  const courseSeriesList = seriesList.filter((series) => !["podcasts", "ao vivo"].includes(series.title.trim().toLocaleLowerCase("pt-BR")) && !isSermonSeries(series.title));
+  const drawingSeries = seriesList.find((series) => isDrawingBibleSeries(series.title));
+  const drawingLessons = lessonsList.filter((lesson) => lesson.series_id === drawingSeries?.id);
+  const courseSeriesList = seriesList.filter((series) => !["podcasts", "ao vivo"].includes(series.title.trim().toLocaleLowerCase("pt-BR")) && !isSermonSeries(series.title) && !isDrawingBibleSeries(series.title));
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -192,9 +195,12 @@ function Index() {
   const recentlyAddedSeries = [...visibleCourseSeries]
     .sort((a, b) => Date.parse(b.created_at || "") - Date.parse(a.created_at || ""))
     .slice(0, 6);
-  const isEmptyCatalog = !isLoading && !normalizedSearch && courseSeriesList.length === 0 && podcastLessons.length === 0 && sermonLessons.length === 0 && liveLessons.length === 0;
+  const isEmptyCatalog = !isLoading && !normalizedSearch && courseSeriesList.length === 0 && drawingLessons.length === 0 && podcastLessons.length === 0 && sermonLessons.length === 0 && liveLessons.length === 0;
   const visiblePodcastLessons = podcastLessons.filter((podcast) =>
     !normalizedSearch || `${podcast.title} ${podcast.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
+  );
+  const visibleDrawingLessons = drawingLessons.filter((drawing) =>
+    !normalizedSearch || `${drawing.title} ${drawing.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
   );
   const visibleSermonLessons = sermonLessons.filter((sermon) =>
     !normalizedSearch || `${sermon.title} ${sermon.description} ${sermon.bible_verse_ref}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
@@ -214,7 +220,7 @@ function Index() {
         <div className="catalog-scroller flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3">
           {items.map((series) => {
             const firstLesson = lessonsList.find((lesson) => lesson.series_id === series.id);
-            const coverUrl = getSeriesCoverUrl(series) || (firstLesson ? getYouTubeThumbnail(firstLesson.youtube_id) : "");
+            const coverUrl = getSeriesCoverUrl(series) || (firstLesson ? getLessonThumbnail(firstLesson) : "");
             const seriesLessons = lessonsList.filter((lesson) => lesson.series_id === series.id);
             const completedCount = seriesLessons.filter((lesson) => progressMap.get(lesson.id)?.completed).length;
             const pct = seriesLessons.length > 0 ? Math.round((completedCount / seriesLessons.length) * 100) : 0;
@@ -257,7 +263,7 @@ function Index() {
       <section className="relative min-h-[28rem] overflow-hidden border-b border-border/50 bg-gradient-to-b from-background via-secondary/55 to-ocean-deep sm:min-h-[34rem]">
         {featuredFirstLesson && (
           <img
-            src={featuredSeries ? getSeriesCoverUrl(featuredSeries) || getYouTubeThumbnail(featuredFirstLesson.youtube_id) : getYouTubeThumbnail(featuredFirstLesson.youtube_id)}
+            src={featuredSeries ? getSeriesCoverUrl(featuredSeries) || getLessonThumbnail(featuredFirstLesson) : getLessonThumbnail(featuredFirstLesson)}
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-25 blur-[1px]"
@@ -410,6 +416,7 @@ function Index() {
               {([
                 ["all", "Tudo"],
                 ["studies", "Estudos"],
+                ["drawings", "Desenhos bíblicos"],
                 ["podcasts", "Podcasts"],
                 ["sermons", "Pregações"],
                 ["live", "Ao Vivo"],
@@ -466,7 +473,7 @@ function Index() {
               {liveLessons.map((lesson) => (
                 <Link key={lesson.id} to="/aula/$lessonId" params={{ lessonId: lesson.id }} className="group overflow-hidden rounded-2xl border border-red-500/20 bg-card transition hover:border-red-500/50 hover:shadow-lg hover:shadow-red-950/20">
                   <div className="relative aspect-video overflow-hidden bg-ocean-deep">
-                    <img src={getYouTubeThumbnail(lesson.youtube_id)} alt={lesson.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <img src={getLessonThumbnail(lesson)} alt={lesson.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />YouTube</span>
                   </div>
                   <div className="flex items-center justify-between gap-3 p-4">
@@ -502,7 +509,7 @@ function Index() {
                   >
                     <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                       <img
-                        src={getYouTubeThumbnail(lesson.youtube_id)}
+                        src={getLessonThumbnail(lesson)}
                         alt={lesson.title}
                         className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
                       />
@@ -551,7 +558,7 @@ function Index() {
                   >
                     <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                       <img
-                        src={getYouTubeThumbnail(lesson.youtube_id)}
+                        src={getLessonThumbnail(lesson)}
                         alt={`Capa de ${lesson.title}`}
                         loading="lazy"
                         className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
@@ -668,7 +675,7 @@ function Index() {
                         >
                           <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                             <img
-                              src={getYouTubeThumbnail(lesson.youtube_id)}
+                              src={getLessonThumbnail(lesson)}
                               alt={lesson.title}
                               className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
                             />
@@ -708,7 +715,44 @@ function Index() {
             );
           })
         ))}
-        {(!isEmptyCatalog || contentFilter === "podcasts") && (contentFilter === "all" || contentFilter === "podcasts") && <section id="podcasts" className="scroll-mt-24">
+                 {(contentFilter === "all" || contentFilter === "drawings") && <section id="desenhos-biblicos" className="scroll-mt-24">
+           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+             <div>
+               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-reward">Histórias para assistir em família</p>
+               <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold text-foreground sm:text-3xl">
+                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-reward/15 text-gold-reward"><BookOpen className="h-5 w-5" /></span>
+                 Desenhos bíblicos
+               </h2>
+               <p className="mt-2 max-w-xl text-sm text-muted-foreground">Histórias da Bíblia em vídeo, em uma área própria separada das séries de estudo.</p>
+             </div>
+             {drawingLessons.length > 0 && <span className="rounded-full border border-gold-reward/25 bg-gold-reward/10 px-3 py-1 text-xs font-medium text-gold-reward">{drawingLessons.length} {drawingLessons.length === 1 ? "história" : "histórias"}</span>}
+           </div>
+           {visibleDrawingLessons.length === 0 ? (
+             <div className="rounded-2xl border border-dashed border-gold-reward/25 bg-gradient-to-br from-gold-reward/5 via-card to-card p-8 text-center sm:p-10">
+               <BookOpen className="mx-auto h-10 w-10 text-gold-reward" />
+               <h3 className="mt-4 text-lg font-semibold text-foreground">{normalizedSearch ? "Nenhum desenho bíblico encontrado" : "Novos desenhos em breve"}</h3>
+               <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{normalizedSearch ? "Tente outro termo de busca." : user && isAdmin ? "Cadastre um vídeo na área Desenhos bíblicos do painel." : "Novas histórias em vídeo estarão disponíveis em breve."}</p>
+             </div>
+           ) : (
+             <div className="catalog-scroller flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4">
+               {visibleDrawingLessons.map((drawing) => (
+                 <Link key={drawing.id} to="/aula/$lessonId" params={{ lessonId: drawing.id }} className="group relative w-72 shrink-0 overflow-hidden rounded-2xl border border-gold-reward/20 bg-card ocean-card-hover">
+                   <div className="relative aspect-video overflow-hidden bg-ocean-deep">
+                     <img src={getYouTubeThumbnail(drawing.youtube_id)} alt={"Capa do desenho bíblico: " + drawing.title} loading="lazy" className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105" />
+                     <div className="absolute inset-0 bg-gradient-to-t from-ocean-deep/90 via-transparent to-transparent" />
+                     <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-ocean-deep/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold-reward backdrop-blur">Desenho bíblico</span>
+                     <span className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform group-hover:scale-110"><Play className="ml-0.5 h-5 w-5 fill-current" /></span>
+                   </div>
+                   <div className="p-4">
+                     <h3 className="line-clamp-1 font-semibold text-foreground transition-colors group-hover:text-gold-reward">{drawing.title}</h3>
+                     <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{drawing.description || "Toque para assistir a esta história bíblica."}</p>
+                   </div>
+                 </Link>
+               ))}
+             </div>
+           )}
+         </section>}
+{(!isEmptyCatalog || contentFilter === "podcasts") && (contentFilter === "all" || contentFilter === "podcasts") && <section id="podcasts" className="scroll-mt-24">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Ouça dentro do app</p>
@@ -747,7 +791,7 @@ function Index() {
                 >
                   <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                     <img
-                      src={getYouTubeThumbnail(podcast.youtube_id)}
+                      src={getLessonThumbnail(podcast)}
                       alt={`Capa do podcast: ${podcast.title}`}
                       loading="lazy"
                       className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
@@ -796,7 +840,7 @@ function Index() {
               {visibleSermonLessons.map((sermon) => (
                 <Link key={sermon.id} to="/aula/$lessonId" params={{ lessonId: sermon.id }} className="group relative w-72 shrink-0 overflow-hidden rounded-2xl border border-border/80 bg-card ocean-card-hover">
                   <div className="relative aspect-video overflow-hidden bg-ocean-deep">
-                    <img src={getYouTubeThumbnail(sermon.youtube_id)} alt={"Capa da pregação: " + sermon.title} loading="lazy" className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105" />
+                    <img src={getLessonThumbnail(sermon)} alt={"Capa da pregação: " + sermon.title} loading="lazy" className="h-full w-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105" />
                     <div className="absolute inset-0 bg-gradient-to-t from-ocean-deep/90 via-transparent to-transparent" />
                     <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-ocean-deep/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-ocean-glow backdrop-blur">Pregação</span>
                     <span className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform group-hover:scale-110"><Play className="ml-0.5 h-5 w-5 fill-current" /></span>
@@ -811,7 +855,7 @@ function Index() {
             </div>
           )}
         </section>}
-        {normalizedSearch && ((contentFilter === "all" && visibleCourseSeries.length === 0 && visiblePodcastLessons.length === 0 && visibleSermonLessons.length === 0 && liveLessons.length === 0) || (contentFilter === "studies" && visibleCourseSeries.length === 0) || (contentFilter === "podcasts" && visiblePodcastLessons.length === 0) || (contentFilter === "sermons" && visibleSermonLessons.length === 0) || (contentFilter === "live" && liveLessons.length === 0)) && (
+        {normalizedSearch && ((contentFilter === "all" && visibleCourseSeries.length === 0 && visiblePodcastLessons.length === 0 && visibleSermonLessons.length === 0 && visibleDrawingLessons.length === 0 && liveLessons.length === 0) || (contentFilter === "studies" && visibleCourseSeries.length === 0) || (contentFilter === "drawings" && visibleDrawingLessons.length === 0) || (contentFilter === "podcasts" && visiblePodcastLessons.length === 0) || (contentFilter === "sermons" && visibleSermonLessons.length === 0) || (contentFilter === "live" && liveLessons.length === 0)) && (
           <p className="rounded-2xl border border-dashed border-border bg-card/40 p-8 text-center text-sm text-muted-foreground">Não encontramos conteúdo com “{searchText}”. Tente outra busca.</p>
         )}
       </div>
