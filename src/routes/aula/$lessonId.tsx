@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -97,6 +97,9 @@ function LessonPage() {
   const [studySummary, setStudySummary] = useState<ReturnType<typeof buildStudySummary> | null>(null);
   const [chatDomain, setChatDomain] = useState("");
   const [rewardBanner, setRewardBanner] = useState<string | null>(null);
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [nextCountdown, setNextCountdown] = useState<number | null>(null);
+  const navigateToLesson = useNavigate();
 
   useEffect(() => {
     setChatDomain(window.location.hostname);
@@ -325,6 +328,25 @@ function LessonPage() {
     if (rewardBanner?.includes("Medalha")) navigator.vibrate?.(80);
   }, [rewardBanner]);
 
+  const nextLesson = (() => {
+    const list = lessonData?.siblings ?? [];
+    const idx = list.findIndex((l) => l.id === lessonId);
+    return idx >= 0 ? list[idx + 1] : undefined;
+  })();
+
+  useEffect(() => setNextCountdown(null), [lessonId]);
+
+  useEffect(() => {
+    if (nextCountdown === null || !nextLesson) return;
+    if (nextCountdown <= 0) {
+      setNextCountdown(null);
+      void navigateToLesson({ to: "/aula/$lessonId", params: { lessonId: nextLesson.id } });
+      return;
+    }
+    const t = window.setTimeout(() => setNextCountdown((c) => (c === null ? null : c - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [nextCountdown, nextLesson, navigateToLesson]);
+
   const triggerCompleteLesson = useCallback(() => {
     if (completionInFlightRef.current) return;
     completionInFlightRef.current = true;
@@ -469,12 +491,16 @@ function LessonPage() {
                   src={lessonData.videoUrl}
                   title={lesson.title}
                   initialSeconds={progress?.watched_seconds ?? 0}
+                playbackRate={playbackRate}
                   onTimeUpdate={handleTimeUpdate}
                   onPause={() => {
                     const player = playerRef.current;
                     void persistProgress(player?.getCurrentTime() ?? currentSec, player?.getDuration() ?? lesson.duration_seconds, true);
                   }}
-                  onEnded={triggerCompleteLesson}
+                  onEnded={() => {
+                  triggerCompleteLesson();
+                  if (nextLesson) setNextCountdown(5);
+                }}
                 />
               ) : (
                 <div className="mx-auto flex aspect-video w-[82vw] max-w-[42rem] items-center justify-center rounded-2xl border border-border bg-ocean-deep p-6 text-center text-sm text-muted-foreground sm:w-full">
@@ -486,14 +512,44 @@ function LessonPage() {
                 ref={playerRef}
                 videoId={lesson.youtube_id}
                 initialSeconds={progress?.watched_seconds ?? 0}
+                playbackRate={playbackRate}
                 onTimeUpdate={handleTimeUpdate}
                 onPause={() => {
                   const player = playerRef.current;
                   void persistProgress(player?.getCurrentTime() ?? currentSec, player?.getDuration() ?? lesson.duration_seconds, true);
                 }}
-                onEnded={triggerCompleteLesson}
+                onEnded={() => {
+                  triggerCompleteLesson();
+                  if (nextLesson) setNextCountdown(5);
+                }}
               />
             )}
+            {nextCountdown !== null && nextLesson && (
+              <div className="mx-auto mt-3 flex max-w-[42rem] items-center justify-between gap-3 rounded-2xl border border-ocean-glow/40 bg-primary/15 p-4 reward-pop">
+                <div className="min-w-0">
+                  <p className="text-xs uppercase tracking-wider text-ocean-glow">Próxima aula em {nextCountdown}s</p>
+                  <p className="truncate text-sm font-semibold text-foreground">{nextLesson.title}</p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => setNextCountdown(null)}>Cancelar</Button>
+                  <Button size="sm" onClick={() => setNextCountdown(0)}>Assistir agora</Button>
+                </div>
+              </div>
+            )}
+            <div className="mx-auto mt-3 flex max-w-[42rem] flex-wrap items-center gap-2" role="group" aria-label="Velocidade do vídeo">
+              <span className="text-xs text-muted-foreground">Velocidade:</span>
+              {[0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                <button
+                  key={rate}
+                  type="button"
+                  onClick={() => setPlaybackRate(rate)}
+                  aria-pressed={playbackRate === rate}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${playbackRate === rate ? "border-ocean-glow bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:border-ocean-glow/50"}`}
+                >
+                  {rate}x
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

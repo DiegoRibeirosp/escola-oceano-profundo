@@ -6,13 +6,14 @@ interface NativeVideoStudyPlayerProps {
   src: string;
   title: string;
   initialSeconds?: number;
+  playbackRate?: number;
   onTimeUpdate?: (current: number, duration: number) => void;
   onPause?: () => void;
   onEnded?: () => void;
 }
 
 export const NativeVideoStudyPlayer = forwardRef<YouTubePlayerHandle, NativeVideoStudyPlayerProps>(
-  function NativeVideoStudyPlayer({ src, title, initialSeconds = 0, onTimeUpdate, onPause, onEnded }, ref) {
+  function NativeVideoStudyPlayer({ src, title, initialSeconds = 0, playbackRate = 1, onTimeUpdate, onPause, onEnded }, ref) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
     const onTimeUpdateRef = useRef(onTimeUpdate);
     const onPauseRef = useRef(onPause);
@@ -38,6 +39,9 @@ export const NativeVideoStudyPlayer = forwardRef<YouTubePlayerHandle, NativeVide
     }));
 
     useEffect(() => setVideoError(false), [src]);
+    useEffect(() => {
+      if (videoRef.current) videoRef.current.playbackRate = playbackRate;
+    }, [playbackRate]);
 
     function reportTime() {
       const video = videoRef.current;
@@ -58,6 +62,7 @@ export const NativeVideoStudyPlayer = forwardRef<YouTubePlayerHandle, NativeVide
           onLoadedMetadata={() => {
             const video = videoRef.current;
             if (!video) return;
+            video.playbackRate = playbackRate;
             if (initialSeconds > 0) video.currentTime = Math.min(initialSeconds, Math.max(0, video.duration - 1));
             reportTime();
           }}

@@ -9,6 +9,7 @@ export interface YouTubePlayerHandle {
 interface YouTubeStudyPlayerProps {
   videoId: string;
   initialSeconds?: number;
+  playbackRate?: number;
   onTimeUpdate?: (current: number, duration: number) => void;
   onPause?: () => void;
   onEnded?: () => void;
@@ -39,6 +40,7 @@ interface YTPlayerInstance {
   getCurrentTime: () => number;
   getDuration: () => number;
   playVideo: () => void;
+  setPlaybackRate: (rate: number) => void;
   destroy: () => void;
 }
 
@@ -64,7 +66,7 @@ function loadYouTubeApi(): Promise<void> {
 }
 
 export const YouTubeStudyPlayer = forwardRef<YouTubePlayerHandle, YouTubeStudyPlayerProps>(
-  function YouTubeStudyPlayer({ videoId, initialSeconds = 0, onTimeUpdate, onPause, onEnded }, ref) {
+  function YouTubeStudyPlayer({ videoId, initialSeconds = 0, playbackRate = 1, onTimeUpdate, onPause, onEnded }, ref) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const playerRef = useRef<YTPlayerInstance | null>(null);
     const onTimeUpdateRef = useRef(onTimeUpdate);
@@ -73,6 +75,16 @@ export const YouTubeStudyPlayer = forwardRef<YouTubePlayerHandle, YouTubeStudyPl
     onTimeUpdateRef.current = onTimeUpdate;
     onPauseRef.current = onPause;
     onEndedRef.current = onEnded;
+    const rateRef = useRef(playbackRate);
+    rateRef.current = playbackRate;
+
+    useEffect(() => {
+      try {
+        playerRef.current?.setPlaybackRate(playbackRate);
+      } catch {
+        // player not ready yet
+      }
+    }, [playbackRate]);
 
     useImperativeHandle(ref, () => ({
       seekTo(seconds: number) {
@@ -110,6 +122,7 @@ export const YouTubeStudyPlayer = forwardRef<YouTubePlayerHandle, YouTubeStudyPl
           events: {
             onReady: (e) => {
               if (initialSeconds > 0) e.target.seekTo(Math.floor(initialSeconds), true);
+              e.target.setPlaybackRate(rateRef.current);
               interval = window.setInterval(() => {
                 const cur = playerRef.current?.getCurrentTime() ?? 0;
                 const dur = playerRef.current?.getDuration() ?? 0;
