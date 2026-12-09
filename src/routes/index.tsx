@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/youtube";
 import { getLessonThumbnail } from "@/lib/videos";
 import { getSeriesCoverUrl, resolveSeriesCoverUrls } from "@/lib/covers";
-import { isPodcastSeries, isSermonSeries, seriesAwardsCertificate } from "@/lib/rewards";
+import { isDrawingBibleSeries, isPodcastSeries, isSermonSeries, seriesAwardsCertificate } from "@/lib/rewards";
 import { Button } from "@/components/ui/button";
 
 const PUBLIC_SITE_URL = "https://id-preview--490e502c-e788-4d05-90d1-5e32915756ce.lovable.app";
@@ -64,7 +64,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { user, isAdmin } = useAuth();
   const [searchText, setSearchText] = useState("");
-  const [contentFilter, setContentFilter] = useState<"all" | "studies" | "podcasts" | "sermons" | "live">("all");
+  const [contentFilter, setContentFilter] = useState<"all" | "studies" | "drawings" | "podcasts" | "sermons" | "live">("all");
   const [showHowItWorks, setShowHowItWorks] = useState(false);
   const howItWorksRef = useRef<HTMLElement | null>(null);
 
@@ -182,11 +182,13 @@ function Index() {
   const resumeLesson = resumableItems[0]?.lesson;
 
   const normalizedSearch = searchText.trim().toLocaleLowerCase("pt-BR");
-  const visibleCourseSeries = courseSeriesList.filter((series) => {
+  const matchesSearch = (series: (typeof courseSeriesList)[number]) => {
     const seriesLessons = lessonsList.filter((lesson) => lesson.series_id === series.id);
     const searchable = [series.title, series.subtitle, series.description, ...seriesLessons.flatMap((lesson) => [lesson.title, lesson.description, lesson.bible_verse_ref])].join(" ").toLocaleLowerCase("pt-BR");
     return !normalizedSearch || searchable.includes(normalizedSearch);
-  });
+  };
+  const visibleCourseSeries = courseSeriesList.filter((series) => !isDrawingBibleSeries(series.title) && matchesSearch(series));
+  const visibleDrawingSeries = courseSeriesList.filter((series) => isDrawingBibleSeries(series.title) && matchesSearch(series));
   const featuredCatalogSeries = visibleCourseSeries.filter((series) => series.is_featured).length > 0
     ? visibleCourseSeries.filter((series) => series.is_featured)
     : visibleCourseSeries.slice(0, 3);
@@ -411,6 +413,7 @@ function Index() {
               {([
                 ["all", "Tudo"],
                 ["studies", "Estudos"],
+                ["drawings", "Desenhos"],
                 ["podcasts", "Podcasts"],
                 ["sermons", "Pregações"],
                 ["live", "Ao Vivo"],
@@ -450,6 +453,7 @@ function Index() {
         )}
         {(contentFilter === "all" || contentFilter === "studies") && renderSeriesShelf("Em destaque", featuredCatalogSeries)}
         {(contentFilter === "all" || contentFilter === "studies") && renderSeriesShelf("Recém-adicionadas", recentlyAddedSeries)}
+        {(contentFilter === "all" || contentFilter === "drawings") && visibleDrawingSeries.length > 0 && <div id="desenhos">{renderSeriesShelf("Desenhos Bíblicos", visibleDrawingSeries)}</div>}
         {(contentFilter === "live" || (contentFilter === "all" && liveLessons.length > 0)) && (
           <section id="ao-vivo" aria-label="Transmissões ao vivo" className="scroll-mt-24 animate-in fade-in slide-in-from-bottom-2 duration-500">
             <div className="mb-4 flex items-center gap-3">
