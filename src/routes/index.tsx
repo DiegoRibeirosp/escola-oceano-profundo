@@ -206,18 +206,51 @@ function Index() {
     !normalizedSearch || `${lesson.title} ${lesson.description}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch),
   );
 
-  const renderSeriesShelf = (title: string, items: typeof visibleCourseSeries) => {
+  /**
+   * Prateleira de séries. Cursos usam o cartão retrato 2:3; Desenhos
+   * Bíblicos voltam ao formato antigo (16:9, rolagem horizontal).
+   * Podcasts e pregações têm seções próprias e já usam o formato 16:9.
+   */
+  const renderSeriesShelf = (title: string, items: typeof visibleCourseSeries, variant: "portrait" | "landscape" = "portrait") => {
     if (items.length === 0) return null;
     return (
       <section aria-label={title}>
         <h2 className="mb-4 text-xl font-bold text-foreground sm:text-2xl">{title}</h2>
-        <div className="grid grid-cols-3 gap-2 pb-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className={variant === "landscape" ? "catalog-scroller flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3" : "grid grid-cols-3 gap-2 pb-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5"}>
           {items.map((series) => {
             const firstLesson = lessonsList.find((lesson) => lesson.series_id === series.id);
             const coverUrl = getSeriesCoverUrl(series) || (firstLesson ? getLessonThumbnail(firstLesson) : "");
             const seriesLessons = lessonsList.filter((lesson) => lesson.series_id === series.id);
             const completedCount = seriesLessons.filter((lesson) => progressMap.get(lesson.id)?.completed).length;
             const pct = seriesLessons.length > 0 ? Math.round((completedCount / seriesLessons.length) * 100) : 0;
+            if (variant === "landscape") {
+              const card = (
+                <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/15 ocean-card-hover">
+                  <div className="relative aspect-video overflow-hidden bg-gradient-to-br from-secondary via-ocean-deep to-background">
+                    {coverUrl ? (
+                      <img src={coverUrl} alt={`Capa da série ${series.title}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-ocean-glow"><BookOpen className="h-10 w-10 opacity-80" /></div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-ocean-deep/90 via-transparent to-transparent" />
+                    <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-ocean-deep/75 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold-reward">Série</span>
+                  </div>
+                  <div className="p-3.5">
+                    <h3 className="line-clamp-1 font-semibold text-foreground group-hover:text-ocean-glow">{series.title}</h3>
+                    <p className="mt-1 line-clamp-2 min-h-9 text-xs leading-relaxed text-muted-foreground">{series.description || series.subtitle || "Estudo bíblico em vídeo."}</p>
+                    <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground"><span>{completedCount}/{seriesLessons.length} aulas</span><span>{pct}%</span></div>
+                    <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-secondary/80" role="progressbar" aria-label={`Progresso de ${series.title}`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                      <div className="progress-fill bg-gold-reward" style={{ "--progress": String(pct / 100) } as CSSProperties} />
+                    </div>
+                  </div>
+                </div>
+              );
+              return firstLesson ? (
+                <Link key={series.id} to="/aula/$lessonId" params={{ lessonId: firstLesson.id }} className="catalog-reveal group w-[min(82vw,18rem)] shrink-0 snap-start rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-glow">{card}</Link>
+              ) : (
+                <a key={series.id} href={`#serie-${series.id}`} className="group w-[min(82vw,18rem)] shrink-0 snap-start rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-glow">{card}</a>
+              );
+            }
             const totalSeconds = seriesLessons.reduce((sum, lesson) => sum + (lesson.duration_seconds || 0), 0);
             const card = (
               <PortraitSeriesCard
@@ -440,7 +473,7 @@ function Index() {
         )}
         {(contentFilter === "all" || contentFilter === "studies") && renderSeriesShelf("Em destaque", featuredCatalogSeries)}
         {(contentFilter === "all" || contentFilter === "studies") && renderSeriesShelf("Recém-adicionadas", recentlyAddedSeries)}
-        {(contentFilter === "all" || contentFilter === "drawings") && visibleDrawingSeries.length > 0 && <div id="desenhos">{renderSeriesShelf("Desenhos Bíblicos", visibleDrawingSeries)}</div>}
+        {(contentFilter === "all" || contentFilter === "drawings") && visibleDrawingSeries.length > 0 && <div id="desenhos">{renderSeriesShelf("Desenhos Bíblicos", visibleDrawingSeries, "landscape")}</div>}
         {(contentFilter === "live" || (contentFilter === "all" && liveLessons.length > 0)) && (
           <section id="ao-vivo" aria-label="Transmissões ao vivo" className="scroll-mt-24 animate-in fade-in slide-in-from-bottom-2 duration-500">
             <div className="mb-4 flex items-center gap-3">
