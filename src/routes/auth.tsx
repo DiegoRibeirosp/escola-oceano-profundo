@@ -65,7 +65,6 @@ function AuthPage() {
         options: { redirectTo: window.location.origin },
       });
       if (error) throw error;
-      // O Supabase redireciona para o Google; ao voltar, a sessão já entra direto.
     } catch (err) {
       toast.error(traduzirErroAuth(err));
       setGoogleLoading(false);
@@ -119,8 +118,6 @@ function AuthPage() {
           await navigate({ to: "/", replace: true });
           return;
         }
-        // Entrada imediata: se o projeto Supabase estiver com a confirmação
-        // de e-mail desligada, o login com a senha recém-criada já funciona.
         const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
@@ -131,8 +128,9 @@ function AuthPage() {
           return;
         }
         setConfirmMessage(
-          "Conta criada! Enviamos um link de confirmação para o seu e-mail. " +
-            "Se a escola desligar a confirmação de e-mail no Supabase, você entra na hora, sem precisar clicar no link."
+          "Conta criada! " +
+            (loginError ? traduzirErroAuth(loginError) + " " : "") +
+            "Enviamos um link de confirmação para o seu e-mail — confira também a pasta de spam. Se a escola desligar a confirmação de e-mail no Supabase, você entra na hora, sem precisar clicar no link."
         );
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
@@ -258,7 +256,7 @@ function AuthPage() {
 
         {mode === "signup" && (
           <p className="mt-4 text-center text-xs text-muted-foreground">
-            Ao criar a conta, você já entra direto — sem esperar e-mail.
+            Ao criar a conta, você entra direto se a confirmação de e-mail estiver desligada. Se ela estiver ligada, enviamos um link de confirmação para o seu e-mail.
           </p>
         )}
 
