@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, Video, FileDown, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
+import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, Video, FileDown, Mail, Instagram, Youtube, Heart, ChevronDown, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/youtube";
@@ -28,7 +28,6 @@ const faqItems = [
 ];
 const footerPlaceholders = {
   email: "Em breve",
-  whatsapp: "Em breve",
   instagram: "Em breve",
   youtube: "Em breve",
 };
@@ -850,7 +849,6 @@ function Index() {
             <h2 className="font-semibold text-foreground">Fale com a escola</h2>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li className="flex items-center gap-2"><Mail aria-hidden="true" className="h-4 w-4 text-ocean-glow" />{footerPlaceholders.email}</li>
-              <li className="flex items-center gap-2"><MessageCircle aria-hidden="true" className="h-4 w-4 text-ocean-glow" />{footerPlaceholders.whatsapp}</li>
             </ul>
           </div>
           <div>
