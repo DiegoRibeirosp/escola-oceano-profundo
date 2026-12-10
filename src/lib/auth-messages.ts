@@ -35,13 +35,28 @@ export function traduzirErroAuth(err: unknown): string {
   if (msg.includes("provider is not enabled") || msg.includes("unsupported provider")) {
     return "O login com Google ainda não foi ativado pela escola. Use seu e-mail e senha por enquanto.";
   }
+  if (
+    msg.includes("signups are disabled") ||
+    msg.includes("signup is disabled") ||
+    msg.includes("email signups are disabled") ||
+    msg.includes("sign-up is disabled") ||
+    msg.includes("user signup is disabled")
+  ) {
+    return "O cadastro de novos alunos está desativado no momento. Fale com a equipe da escola.";
+  }
+  if (msg.includes("database error saving new user") || msg.includes("error saving new user")) {
+    return "Não foi possível criar sua conta por um erro no cadastro (perfil do aluno). Tente novamente e, se continuar, fale com a equipe da escola.";
+  }
+  if (msg.includes("redirect") && (msg.includes("not allowed") || msg.includes("invalid") || msg.includes("not permitted"))) {
+    return "Não foi possível concluir o cadastro por causa do endereço do site. Fale com a equipe da escola.";
+  }
   return "Não foi possível concluir. Confira os dados e tente novamente.";
 }
 
 export function validarEmail(email: string): string | null {
   const value = email.trim();
   if (!value) return "Digite seu e-mail.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(value)) {
     return "Confira se o e-mail foi digitado corretamente.";
   }
   return null;
@@ -61,7 +76,7 @@ export function validarSenhaForte(senha: string): string | null {
   if (SENHAS_FRACAS.has(normalizada)) {
     return "Escolha uma senha mais forte (evite 123456 ou sequências fáceis).";
   }
-  if (/^(.)\1+$/.test(senha) || /^(012|123|234|345|456|567|678|789|987|876|765|654|543|432|321|210)+$/.test(senha)) {
+  if (/^(.)\\1+$/.test(senha) || /^(012|123|234|345|456|567|678|789|987|876|765|654|543|432|321|210)+$/.test(senha)) {
     return "Escolha uma senha mais forte (evite 123456 ou sequências fáceis).";
   }
   return null;
