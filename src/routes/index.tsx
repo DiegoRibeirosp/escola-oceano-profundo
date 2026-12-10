@@ -9,6 +9,7 @@ import { getLessonThumbnail } from "@/lib/videos";
 import { getSeriesCoverUrl, resolveSeriesCoverUrls } from "@/lib/covers";
 import { isDrawingBibleSeries, isPodcastSeries, isSermonSeries, seriesAwardsCertificate } from "@/lib/rewards";
 import { Button } from "@/components/ui/button";
+import { PortraitSeriesCard } from "@/components/PortraitSeriesCard";
 
 const PUBLIC_SITE_URL = "https://id-preview--490e502c-e788-4d05-90d1-5e32915756ce.lovable.app";
 
@@ -214,38 +215,28 @@ function Index() {
     return (
       <section aria-label={title}>
         <h2 className="mb-4 text-xl font-bold text-foreground sm:text-2xl">{title}</h2>
-        <div className="catalog-scroller flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3">
+        <div className="grid grid-cols-3 gap-2 pb-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
           {items.map((series) => {
             const firstLesson = lessonsList.find((lesson) => lesson.series_id === series.id);
             const coverUrl = getSeriesCoverUrl(series) || (firstLesson ? getLessonThumbnail(firstLesson) : "");
             const seriesLessons = lessonsList.filter((lesson) => lesson.series_id === series.id);
             const completedCount = seriesLessons.filter((lesson) => progressMap.get(lesson.id)?.completed).length;
             const pct = seriesLessons.length > 0 ? Math.round((completedCount / seriesLessons.length) * 100) : 0;
+            const totalSeconds = seriesLessons.reduce((sum, lesson) => sum + (lesson.duration_seconds || 0), 0);
             const card = (
-              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-black/15 ocean-card-hover">
-                <div className="relative aspect-video overflow-hidden bg-gradient-to-br from-secondary via-ocean-deep to-background">
-                  {coverUrl ? (
-                    <img src={coverUrl} alt={`Capa da série ${series.title}`} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-ocean-glow"><BookOpen className="h-10 w-10 opacity-80" /></div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-ocean-deep/90 via-transparent to-transparent" />
-                  <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-ocean-deep/75 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold-reward">Série</span>
-                </div>
-                <div className="p-3.5">
-                  <h3 className="line-clamp-1 font-semibold text-foreground group-hover:text-ocean-glow">{series.title}</h3>
-                  <p className="mt-1 line-clamp-2 min-h-9 text-xs leading-relaxed text-muted-foreground">{series.description || series.subtitle || "Estudo bíblico em vídeo."}</p>
-                  <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground"><span>{completedCount}/{seriesLessons.length} aulas</span><span>{pct}%</span></div>
-                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-secondary/80" role="progressbar" aria-label={`Progresso de ${series.title}`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                    <div className="progress-fill bg-gold-reward" style={{ "--progress": String(pct / 100) } as CSSProperties} />
-                  </div>
-                </div>
-              </div>
+              <PortraitSeriesCard
+                title={series.title}
+                coverUrl={coverUrl}
+                lessonCount={seriesLessons.length}
+                totalSeconds={totalSeconds}
+                completedCount={completedCount}
+                pct={pct}
+              />
             );
             return firstLesson ? (
-              <Link key={series.id} to="/aula/$lessonId" params={{ lessonId: firstLesson.id }} className="catalog-reveal group w-[min(82vw,18rem)] shrink-0 snap-start rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-glow">{card}</Link>
+              <Link key={series.id} to="/aula/$lessonId" params={{ lessonId: firstLesson.id }} className="catalog-reveal group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-glow">{card}</Link>
             ) : (
-              <a key={series.id} href={`#serie-${series.id}`} className="group w-[min(82vw,18rem)] shrink-0 snap-start rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-glow">{card}</a>
+              <a key={series.id} href={`#serie-${series.id}`} className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ocean-glow">{card}</a>
             );
           })}
         </div>
@@ -434,9 +425,9 @@ function Index() {
           </div>
         </section>
         {isLoading && (
-          <div aria-label="Carregando séries" aria-busy="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div aria-label="Carregando séries" aria-busy="true" className="grid grid-cols-3 gap-2 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
             {[0, 1, 2].map((item) => <div key={item} className="overflow-hidden rounded-2xl border border-border bg-card">
-              <div className="skeleton-shimmer aspect-video bg-secondary/70" />
+              <div className="skeleton-shimmer aspect-[2/3] bg-secondary/70" />
               <div className="space-y-3 p-4"><div className="skeleton-shimmer h-4 w-2/3 rounded bg-secondary/70" /><div className="skeleton-shimmer h-3 w-full rounded bg-secondary/50" /><div className="skeleton-shimmer h-1 w-full rounded bg-secondary/70" /></div>
             </div>)}
           </div>
