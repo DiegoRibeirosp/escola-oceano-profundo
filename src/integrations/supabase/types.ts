@@ -165,6 +165,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar: string
           created_at: string
           current_streak: number
           full_name: string
@@ -176,6 +177,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avatar?: string
           created_at?: string
           current_streak?: number
           full_name?: string
@@ -186,6 +188,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          avatar?: string
           created_at?: string
           current_streak?: number
           full_name?: string
