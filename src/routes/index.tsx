@@ -257,7 +257,7 @@ function Index() {
     <div className="pb-20">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       {/* Full-bleed animated deep-ocean hero */}
-      <section className="relative min-h-[28rem] overflow-hidden border-b border-border/50 bg-gradient-to-b from-background via-secondary/55 to-ocean-deep sm:min-h-[34rem]">
+      <section className="relative min-h-[20rem] overflow-hidden border-b border-border/50 bg-gradient-to-b from-background via-secondary/55 to-ocean-deep sm:min-h-[30rem]">
         {featuredFirstLesson && (
           <img
             src={featuredSeries ? getSeriesCoverUrl(featuredSeries) || getLessonThumbnail(featuredFirstLesson) : getLessonThumbnail(featuredFirstLesson)}
@@ -390,7 +390,7 @@ function Index() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-14 px-4 pt-7 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-10 px-4 pt-5 sm:px-6">
         <section id="catalogo" aria-label="Buscar conteúdo" className="sticky top-16 z-30 -mx-4 border-y border-border/60 bg-background/90 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
           <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full sm:max-w-md">
@@ -467,9 +467,9 @@ function Index() {
                 <p className="mt-2 text-sm text-muted-foreground">Quando a próxima live começar, ela aparecerá aqui para você assistir dentro do app.</p>
               </div>
             ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="catalog-scroller flex gap-3 overflow-x-auto pb-3 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3">
               {liveLessons.map((lesson) => (
-                <Link key={lesson.id} to="/aula/$lessonId" params={{ lessonId: lesson.id }} className="group overflow-hidden rounded-2xl border border-red-500/20 bg-card transition hover:border-red-500/50 hover:shadow-lg hover:shadow-red-950/20">
+                <Link key={lesson.id} to="/aula/$lessonId" params={{ lessonId: lesson.id }} className="group w-[min(78vw,18rem)] shrink-0 snap-start overflow-hidden rounded-2xl border border-red-500/20 sm:w-auto bg-card transition hover:border-red-500/50 hover:shadow-lg hover:shadow-red-950/20">
                   <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                     <img src={getLessonThumbnail(lesson)} alt={lesson.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />YouTube</span>
@@ -503,7 +503,7 @@ function Index() {
                     key={lesson.id}
                     to="/aula/$lessonId"
                     params={{ lessonId: lesson.id }}
-                    className="group relative w-[min(82vw,18rem)] shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-card ocean-card-hover"
+                    className="group relative w-[min(66vw,16rem)] shrink-0 snap-start sm:w-[18rem] overflow-hidden rounded-xl border border-border bg-card ocean-card-hover"
                   >
                     <div className="relative aspect-video overflow-hidden bg-ocean-deep">
                       <img
@@ -601,7 +601,7 @@ function Index() {
             const seriesProgress = seriesLessons.length > 0 ? Math.round((completedCount / seriesLessons.length) * 100) : 0;
 
             return (
-              <section key={series.id} id={`serie-${series.id}`}>
+              <section key={series.id} id={`serie-${series.id}`} className="scroll-mt-32">
                 <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wider text-ocean-glow">
@@ -645,10 +645,8 @@ function Index() {
                   </div>
                 </div>
 
-                <div className="mb-4">
-                  <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Progresso da série</span><span>{seriesProgress}%</span>
-                  </div>
+                <div className="mb-3">
+                  <span className="sr-only">Progresso da série: {seriesProgress}%</span>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary/80" role="progressbar" aria-label={`Progresso de ${series.title}`} aria-valuenow={seriesProgress} aria-valuemin={0} aria-valuemax={100}>
                     <div className="h-full bg-gold-reward transition-[width] duration-300" style={{ width: `${seriesProgress}%` }} />
                   </div>
@@ -659,8 +657,8 @@ function Index() {
                     As aulas desta série estarão disponíveis em breve.
                   </p>
                 ) : (
-                  <div className="flex gap-4 overflow-x-auto pb-3">
-                    {seriesLessons.map((lesson) => {
+                  <div className="catalog-scroller flex gap-3 overflow-x-auto pb-3 sm:gap-4">
+                    {seriesLessons.map((lesson, lessonIndex) => {
                       const prog = progressMap.get(lesson.id);
                       const isDone = Boolean(prog?.completed);
                       const cardProgress = isDone ? 100 : Math.min(100, Math.round(((prog?.watched_seconds ?? 0) / Math.max(1, lesson.duration_seconds)) * 100));
@@ -693,6 +691,7 @@ function Index() {
                           </div>
                           <div className="h-1 w-full bg-secondary/80" role="progressbar" aria-label={`Progresso da aula`} aria-valuenow={cardProgress} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-gold-reward transition-[width] duration-300" style={{ width: `${cardProgress}%` }} /></div>
                           <div className="p-3.5">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-ocean-glow">Aula {lessonIndex + 1}</p>
                             <h3 className="line-clamp-1 text-sm font-semibold text-foreground group-hover:text-ocean-glow transition-colors">
                               {lesson.title}
                             </h3>
