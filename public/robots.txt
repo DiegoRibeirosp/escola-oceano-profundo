@@ -5,5 +5,3 @@ Disallow: /reset-password
 Disallow: /admin
 Disallow: /conquistas
 Disallow: /aula/
-
-Sitemap: https://id-preview--490e502c-e788-4d05-90d1-5e32915756ce.lovable.app/sitemap.xml

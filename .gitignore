@@ -30,3 +30,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets — nunca commitar chaves ou URLs com credenciais
+.env*
