@@ -157,8 +157,11 @@ function Index() {
 
   const podcastSeries = seriesList.find((series) => series.title.trim().toLowerCase() === "podcasts");
   const podcastLessons = lessonsList.filter((lesson) => lesson.series_id === podcastSeries?.id);
-  const sermonSeries = seriesList.find((series) => isSermonSeries(series.title));
-  const sermonLessons = lessonsList.filter((lesson) => lesson.series_id === sermonSeries?.id);
+  // Todas as séries de pregação: o painel já criou séries "Pregações"
+  // duplicadas no passado (o matcher antigo não encontrava a série
+  // existente), então as aulas podem estar divididas entre elas.
+  const sermonSeriesIds = new Set(seriesList.filter((series) => isSermonSeries(series.title)).map((series) => series.id));
+  const sermonLessons = lessonsList.filter((lesson) => sermonSeriesIds.has(lesson.series_id));
   const progressMap = new Map((progressRows ?? []).map((p) => [p.lesson_id, p]));
 
   const featuredSeries = courseSeriesList.find((s) => s.is_featured) ?? courseSeriesList[0];
@@ -813,6 +816,11 @@ function Index() {
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-ocean-glow"><Video className="h-6 w-6" /></div>
               <h3 className="mt-4 text-lg font-semibold text-foreground">{normalizedSearch ? "Nenhuma pregação encontrada" : "Novas pregações em breve"}</h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{normalizedSearch ? "Tente outro termo de busca." : user && isAdmin ? "Adicione uma mensagem do YouTube pelo painel. A capa será criada automaticamente." : "Novas mensagens estarão disponíveis em breve."}</p>
+              {user && isAdmin && !normalizedSearch && (
+                <Link to="/admin" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-md">
+                  Ir para o painel
+                </Link>
+              )}
             </div>
           ) : (
             <div className="catalog-scroller flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4">

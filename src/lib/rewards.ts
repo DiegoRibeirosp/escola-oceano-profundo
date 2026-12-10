@@ -10,7 +10,11 @@ export function isPodcastSeries(title: string): boolean {
 
 export function isSermonSeries(title: string): boolean {
   const normalized = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("pt-BR");
-  return normalized.includes("pregacao") || normalized.includes("sermao");
+  // Compara pelo radical: o plural muda a vogal ("Pregações" vira
+  // "pregacoes" e "Sermões" vira "sermoes"), então buscar por
+  // "pregacao"/"sermao" não casava com o plural — e o painel cria a
+  // série com o título "Pregações". O radical casa com singular e plural.
+  return normalized.includes("pregac") || normalized.includes("serm");
 }
 
 export function isLiveBroadcastSeries(title: string): boolean {
