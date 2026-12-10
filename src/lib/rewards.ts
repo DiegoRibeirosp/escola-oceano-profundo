@@ -31,3 +31,29 @@ export const PODCAST_MEDAL_MILESTONES = [
 export function seriesAwardsCertificate(title: string): boolean {
   return !isDrawingBibleSeries(title) && !isPodcastSeries(title) && !isSermonSeries(title) && !isLiveBroadcastSeries(title);
 }
+
+/**
+ * Níveis da jornada com nomes bíblicos, aprovados pelo Diego.
+ * O nível é o mesmo de sempre: 100 XP por nível
+ * (nível = floor(total_xp / 100) + 1, calculado no perfil).
+ * A partir do nível 6 o aluno continua como Atalaia.
+ */
+export interface BiblicalLevel {
+  name: string;
+  verse?: string;
+  ref?: string;
+}
+
+export const BIBLICAL_LEVELS: BiblicalLevel[] = [
+  { name: "Semente", verse: "A semente é a palavra de Deus", ref: "Lucas 8:11" },
+  { name: "Discípulo" },
+  { name: "Pescador de Homens", verse: "Eu vos farei pescadores de homens", ref: "Mateus 4:19" },
+  { name: "Servo Fiel" },
+  { name: "Soldado de Cristo", verse: "Sofre as aflições, como bom soldado de Jesus Cristo", ref: "2 Timóteo 2:3" },
+  { name: "Atalaia" },
+];
+
+export function getBiblicalLevel(level: number): BiblicalLevel {
+  const index = Math.min(Math.max(Math.floor(level) || 1, 1), BIBLICAL_LEVELS.length) - 1;
+  return BIBLICAL_LEVELS[index];
+}
