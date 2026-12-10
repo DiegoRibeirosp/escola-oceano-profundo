@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { traduzirErroAuth, validarSenhaForte } from "@/lib/auth-messages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,6 +35,11 @@ function ResetPasswordPage() {
 
   async function handleReset(e: React.FormEvent) {
     e.preventDefault();
+    const senhaError = validarSenhaForte(password);
+    if (senhaError) {
+      toast.error(senhaError);
+      return;
+    }
     setSaving(true);
     try {
       const { error } = await supabase.auth.updateUser({ password });
@@ -41,7 +47,7 @@ function ResetPasswordPage() {
       toast.success("Senha atualizada com sucesso!");
       await navigate({ to: "/", replace: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erro ao atualizar senha.");
+      toast.error(traduzirErroAuth(err));
     } finally {
       setSaving(false);
     }
@@ -63,8 +69,12 @@ function ResetPasswordPage() {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              placeholder="Mínimo 6 caracteres"
               required
             />
+            <p className="text-xs text-muted-foreground">
+              Escolha uma senha mais forte (evite 123456 ou sequências fáceis).
+            </p>
           </div>
           <Button type="submit" disabled={saving} className="w-full">
             {saving ? "Salvando..." : "Atualizar senha"}
