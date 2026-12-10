@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+
 import {
   ArrowLeft,
   BookOpen,
@@ -12,18 +15,28 @@ import {
   Trash2,
   Trophy,
 } from "lucide-react";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth";
-import { formatTimestamp } from "@/lib/youtube";
-import { exportNotesPdf } from "@/lib/pdf";
-import { isLiveBroadcastSeries, isPodcastSeries, isSermonSeries, PODCAST_MEDAL_MILESTONES, seriesAwardsCertificate } from "@/lib/rewards";
-import { YouTubeStudyPlayer, type YouTubePlayerHandle } from "@/components/YouTubeStudyPlayer";
-import { NativeVideoStudyPlayer } from "@/components/NativeVideoStudyPlayer";
-import { getSignedLessonVideoUrl } from "@/lib/videos.functions";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 
+import { toast } from "sonner";
+
+import { supabase } from "@/integrations/supabase/client";
+
+import { useAuth } from "@/lib/auth";
+
+import { formatTimestamp } from "@/lib/youtube";
+
+import { exportNotesPdf } from "@/lib/pdf";
+
+import { isLiveBroadcastSeries, isPodcastSeries, isSermonSeries, PODCAST_MEDAL_MILESTONES, seriesAwardsCertificate } from "@/lib/rewards";
+
+import { YouTubeStudyPlayer, type YouTubePlayerHandle } from "@/components/YouTubeStudyPlayer";
+
+import { NativeVideoStudyPlayer } from "@/components/NativeVideoStudyPlayer";
+
+import { getSignedLessonVideoUrl } from "@/lib/videos.functions";
+
+import { Button } from "@/components/ui/button";
+
+import { Textarea } from "@/components/ui/textarea";
 
 const BIBLE_BOOKS = "Gênesis|Êxodo|Levítico|Números|Deuteronômio|Josué|Juízes|Rute|1 Samuel|2 Samuel|1 Reis|2 Reis|1 Crônicas|2 Crônicas|Esdras|Neemias|Ester|Jó|Salmos|Provérbios|Eclesiastes|Cânticos|Isaías|Jeremias|Lamentações|Ezequiel|Daniel|Oseias|Joel|Amós|Obadias|Jonas|Miqueias|Naum|Habacuque|Sofonias|Ageu|Zacarias|Malaquias|Mateus|Marcos|Lucas|João|Atos|Romanos|1 Coríntios|2 Coríntios|Gálatas|Efésios|Filipenses|Colossenses|1 Tessalonicenses|2 Tessalonicenses|1 Timóteo|2 Timóteo|Tito|Filemom|Hebreus|Tiago|1 Pedro|2 Pedro|1 João|2 João|3 João|Judas|Apocalipse";
 
@@ -33,7 +46,6 @@ function extractBibleReferences(text: string): string[] {
   const pattern = new RegExp("\\b(?:" + normalizedBooks + ")\\s+\\d{1,3}(?::\\d{1,3}(?:[-–]\\d{1,3})?)?\\b", "gi");
   return [...new Set((normalizedText.match(pattern) ?? []).map((ref) => ref.replace(/\s+/g, " ").trim()))];
 }
-
 
 type StudyNoteCategory = "Ponto principal" | "Dúvida" | "Aplicação prática" | "Oração";
 
@@ -87,7 +99,6 @@ function LessonPage() {
   const pendingProgressSaveRef = useRef<{ watchedSeconds: number; durationSeconds: number; force: boolean } | null>(null);
   const saveFailureToastShownRef = useRef(false);
   const completionInFlightRef = useRef(false);
-
   const [currentSec, setCurrentSec] = useState(0);
   const currentSecRef = useRef(0);
   const [noteText, setNoteText] = useState("");
@@ -163,7 +174,6 @@ function LessonPage() {
     const watchedSeconds = Math.max(0, Math.floor(cur));
     if (watchedSeconds <= 0) return;
     const durationSeconds = Math.max(1, Math.floor(dur || lessonData.lesson.duration_seconds));
-
     if (progressSaveInFlightRef.current) {
       const pending = pendingProgressSaveRef.current;
       pendingProgressSaveRef.current = {
@@ -173,11 +183,9 @@ function LessonPage() {
       };
       return;
     }
-
     if (force ? watchedSeconds === lastSavedSecRef.current : Math.abs(watchedSeconds - lastAttemptSecRef.current) < 5) {
       return;
     }
-
     progressSaveInFlightRef.current = true;
     lastAttemptSecRef.current = watchedSeconds;
     try {
@@ -192,7 +200,6 @@ function LessonPage() {
         },
         { onConflict: "user_id,lesson_id" },
       );
-
       if (error) {
         if (!saveFailureToastShownRef.current) {
           toast.error("Não foi possível salvar seu progresso. Verifique sua conexão e tente novamente.");
@@ -200,7 +207,6 @@ function LessonPage() {
         }
         return;
       }
-
       lastSavedSecRef.current = watchedSeconds;
       saveFailureToastShownRef.current = false;
       await queryClient.invalidateQueries({ queryKey: ["progress", user.id] });
@@ -221,7 +227,6 @@ function LessonPage() {
     if (!user || !lessonData?.lesson) return;
     const lesson = lessonData.lesson;
     const alreadyCompleted = Boolean(progress?.completed);
-
     const actualDuration = Math.max(1, Math.floor(playerRef.current?.getDuration() || lesson.duration_seconds || 1));
     const { error: progressError } = await supabase.from("lesson_progress").upsert(
       {
@@ -241,7 +246,6 @@ function LessonPage() {
     }
     lastSavedSecRef.current = actualDuration;
     lastAttemptSecRef.current = actualDuration;
-
     if (!alreadyCompleted && profile) {
       const today = new Date().toISOString().slice(0, 10);
       const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
@@ -251,7 +255,6 @@ function LessonPage() {
           : profile.last_study_date === yesterday
             ? profile.current_streak + 1
             : 1;
-
       await supabase
         .from("profiles")
         .update({
@@ -262,7 +265,6 @@ function LessonPage() {
           updated_at: new Date().toISOString(),
         })
         .eq("id", user.id);
-
       // Check if all lessons in this series are now completed
       const siblingIds = lessonData.siblings.map((s) => s.id);
       const { data: doneRows } = await supabase
@@ -271,7 +273,6 @@ function LessonPage() {
         .eq("user_id", user.id)
         .eq("completed", true)
         .in("lesson_id", siblingIds);
-
       let msg = `Aula concluída! Você ganhou +${lesson.xp_reward} XP e está em ${nextStreak} dia(s) de sequência!`;
       const awardsCertificate = lessonData.series ? seriesAwardsCertificate(lessonData.series.title) : false;
       const isPodcast = Boolean(lessonData.series && isPodcastSeries(lessonData.series.title));
@@ -312,14 +313,12 @@ function LessonPage() {
       } else if (lessonData.series && !awardsCertificate && !isPodcast && !isSermon && !isLiveBroadcast && doneRows && doneRows.length >= siblingIds.length) {
         msg = `Parabéns! Você concluiu "${lessonData.series.title}" e ganhou +${lesson.xp_reward} XP nesta aula!`;
       }
-
       setRewardBanner(msg);
       toast.success(msg);
       await refreshProfile();
     } else {
       toast.success("Aula marcada como concluída!");
     }
-
     await queryClient.invalidateQueries({ queryKey: ["lesson-progress", user.id, lessonId] });
     await queryClient.invalidateQueries({ queryKey: ["progress", user.id] });
   }, [user, lessonData, progress?.completed, currentSec, profile, refreshProfile, queryClient, lessonId]);
@@ -367,7 +366,6 @@ function LessonPage() {
     const flushWhenHidden = () => {
       if (document.visibilityState === "hidden") flushProgress();
     };
-
     window.addEventListener("pagehide", flushProgress);
     document.addEventListener("visibilitychange", flushWhenHidden);
     return () => {
@@ -444,7 +442,8 @@ function LessonPage() {
 
   const { lesson, series, siblings } = lessonData;
   const isLiveSeries = series?.title.trim().toLocaleLowerCase("pt-BR") === "ao vivo";
-  const liveChatUrl = chatDomain && lesson.youtube_id ? `https://www.youtube.com/live_chat?v=${lesson.youtube_id}&embed_domain=${encodeURIComponent(chatDomain)}` : "";
+  const liveChatUrl = chatDomain && lesson.youtube_id ?
+`https://www.youtube.com/live_chat?v=${lesson.youtube_id}&embed_domain=${encodeURIComponent(chatDomain)}` : "";
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 pb-20">
@@ -460,6 +459,7 @@ function LessonPage() {
           <p className="relative z-10 text-sm font-semibold">{rewardBanner}</p>
         </div>
       )}
+
       {rewardBanner?.includes("Medalha") && (
         <div className="series-celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="series-reward-title">
           <section className="series-celebration-card relative overflow-hidden rounded-3xl border border-gold-reward/50 bg-gradient-to-br from-ocean-deep via-card to-secondary p-7 text-center shadow-2xl sm:p-10">
@@ -555,8 +555,6 @@ function LessonPage() {
 
         {/* Lesson details */}
         <div className="space-y-6 lg:col-span-2">
-
-
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-ocean-glow">
@@ -593,7 +591,6 @@ function LessonPage() {
             </div>
           )}
 
-  
         </div>
 
         {/* Right: Timestamped Notes + PDF Export */}
@@ -605,9 +602,8 @@ function LessonPage() {
               </div>
               {liveChatUrl ? <iframe src={liveChatUrl} title="Comentários ao vivo do YouTube" className="hidden h-[420px] w-full rounded-xl border border-border bg-background md:block" referrerPolicy="strict-origin-when-cross-origin" /> : <div className="hidden h-[420px] items-center justify-center rounded-xl border border-border bg-background text-sm text-muted-foreground md:flex">Carregando chat...</div>}
               <div className="rounded-xl border border-border bg-background p-4 text-center md:hidden">
-                <p className="text-sm text-foreground">No celular, o YouTube não permite exibir o chat dentro de outra página.</p>
-                <p className="mt-1 text-xs text-muted-foreground">Abra a transmissão no YouTube para ler e enviar comentários.</p>
-                <a href={`https://www.youtube.com/watch?v=${lesson.youtube_id}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl bg-red-600 px-4 text-sm font-semibold text-white">Abrir live no YouTube</a>
+                <p className="text-sm text-foreground">Os comentários ao vivo aparecem na versão para computador.</p>
+                <p className="mt-1 text-xs text-muted-foreground">A transmissão continua aqui, nesta página — você não precisa sair do app.</p>
               </div>
             </section>
           )}
@@ -649,6 +645,7 @@ function LessonPage() {
             <Sparkles className="h-4 w-4 text-ocean-glow" />
             Organizar minhas anotações
           </Button>
+
           {studySummary && (
             <div className="mt-3 space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
               <h3 className="text-sm font-semibold text-foreground">Revisão das suas anotações</h3>
@@ -736,6 +733,7 @@ function LessonPage() {
             )}
           </div>
         </aside>
+
         {/* Episodes in same series */}
           <div className="space-y-3 lg:col-span-2 lg:col-start-1">
             <h2 className="text-lg font-bold text-foreground">Aulas deste módulo</h2>

@@ -37,7 +37,7 @@ function PrivacyPolicyPage() {
         <section>
           <h2 className="text-lg font-semibold text-foreground">Seus cuidados e seus direitos</h2>
           <p className="mt-2">Mantenha seus dados de acesso protegidos e use uma senha segura. A legislação brasileira prevê direitos como confirmar o tratamento, acessar e corrigir dados e solicitar sua eliminação nas hipóteses aplicáveis. Para conhecer os direitos previstos na LGPD, consulte a <a className="text-ocean-glow underline underline-offset-4 hover:text-foreground" href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm" target="_blank" rel="noreferrer">Lei Geral de Proteção de Dados</a>.</p>
-          <p className="mt-2">Para dúvidas ou solicitações sobre seus dados, fale com a escola: <strong className="font-medium text-foreground">[adicione o e-mail para solicitações de privacidade]</strong>.</p>
+          <p className="mt-2">Para dúvidas ou solicitações sobre seus dados, fale com a escola: <strong className="font-medium text-foreground">Em breve</strong>.</p>
         </section>
         <section>
           <h2 className="text-lg font-semibold text-foreground">Atualizações</h2>

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, Video, FileDown, Quote, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
+import { Play, CheckCircle2, Clock, Award, Sparkles, BookOpen, Search, X, Headphones, Video, FileDown, Mail, Instagram, Youtube, MessageCircle, Heart, ChevronDown, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { formatTimestamp } from "@/lib/youtube";
@@ -10,7 +10,8 @@ import { getSeriesCoverUrl, resolveSeriesCoverUrls } from "@/lib/covers";
 import { isDrawingBibleSeries, isPodcastSeries, isSermonSeries, seriesAwardsCertificate } from "@/lib/rewards";
 import { Button } from "@/components/ui/button";
 
-const PUBLIC_SITE_URL = "https://id-preview--490e502c-e788-4d05-90d1-5e32915756ce.lovable.app";
+// ANTES DE PUBLICAR: troque SEU-DOMINIO-FINAL pelo domínio final do site.
+const PUBLIC_SITE_URL = "https://SEU-DOMINIO-FINAL";
 
 // Conteúdo institucional de exemplo: edite estas constantes para personalizar a página sem usar créditos do Lovable.
 const schoolProfile = {
@@ -18,11 +19,6 @@ const schoolProfile = {
   age: "28 anos",
   bio: "Me converti aos 18 anos e sirvo como pastor desde 2019. Criei a Escola Oceano Profundo de Deus com um propósito: levar a Palavra de Deus de forma simples, ajudando cada pessoa a conhecer a profundidade das Escrituras e a viver seus ensinamentos no dia a dia.",
 };
-const sampleTestimonials = [
-  { quote: "As aulas me ajudaram a compreender passagens que eu lia sem perceber toda a riqueza da Palavra.", author: "Ana", context: "Relato ilustrativo" },
-  { quote: "Poder anotar durante a aula e voltar ao ponto certo deixou meu estudo mais tranquilo e organizado.", author: "João", context: "Relato ilustrativo" },
-  { quote: "A plataforma me incentiva a seguir firme. Cada série concluída é uma alegria na minha caminhada.", author: "Mariana", context: "Relato ilustrativo" },
-];
 const faqItems = [
   { question: "É gratuito?", answer: "Sim. O acesso aos estudos disponíveis é gratuito. Você pode criar uma conta sem custo para acompanhar sua jornada." },
   { question: "Preciso fazer cadastro?", answer: "Sim. O cadastro gratuito é necessário para entrar no app, salvar o progresso das aulas e guardar suas anotações." },
@@ -30,10 +26,10 @@ const faqItems = [
   { question: "Funciona no celular?", answer: "Sim. A Escola pode ser acessada pelo navegador do celular, com páginas adaptadas para telas menores." },
 ];
 const footerPlaceholders = {
-  email: "[adicione o e-mail da escola]",
-  whatsapp: "[adicione o WhatsApp]",
-  instagram: "[adicione o perfil do Instagram]",
-  youtube: "[adicione o canal do YouTube]",
+  email: "Em breve",
+  whatsapp: "Em breve",
+  instagram: "Em breve",
+  youtube: "Em breve",
 };
 
 export const Route = createFileRoute("/")({
@@ -832,26 +828,6 @@ function Index() {
             <p className="mt-1 text-xs font-medium text-ocean-glow">{schoolProfile.age} · pastor desde 2019</p>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{schoolProfile.bio}</p>
           </div>
-        </div>
-      </section>
-
-      <section id="depoimentos" aria-labelledby="depoimentos-titulo" className="mx-auto mt-16 max-w-7xl px-4 sm:px-6">
-        <div className="mb-7 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Comunidade</p>
-          <h2 id="depoimentos-titulo" className="mt-2 text-3xl font-bold text-foreground sm:text-4xl">O que dizem os alunos</h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Estes são textos de exemplo. Personalize os depoimentos antes de apresentar experiências reais da comunidade.</p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {sampleTestimonials.map((item, index) => (
-            <article key={index} className="rounded-2xl border border-border/70 bg-gradient-to-b from-secondary/35 to-card/80 p-5 sm:p-6">
-              <Quote aria-hidden="true" className="h-6 w-6 text-gold-reward" />
-              <p className="mt-4 min-h-20 text-sm leading-relaxed text-foreground/90">“{item.quote}”</p>
-              <div className="mt-5 border-t border-border/70 pt-4">
-                <p className="font-semibold text-foreground">{item.author}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{item.context}</p>
-              </div>
-            </article>
-          ))}
         </div>
       </section>
 

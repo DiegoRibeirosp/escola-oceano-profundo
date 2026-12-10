@@ -44,7 +44,7 @@ function TermsPage() {
         </section>
         <section>
           <h2 className="text-lg font-semibold text-foreground">Dúvidas</h2>
-          <p className="mt-2">Se precisar de ajuda sobre estes termos, entre em contato: <strong className="font-medium text-foreground">[adicione o e-mail de contato da escola]</strong>.</p>
+          <p className="mt-2">Se precisar de ajuda sobre estes termos, entre em contato: <strong className="font-medium text-foreground">Em breve</strong>.</p>
         </section>
       </div>
     </main>

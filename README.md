@@ -31,3 +31,15 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Antes de publicar (checklist)
+
+- [ ] Definir o domínio final e trocar `SEU-DOMINIO-FINAL` em `src/routes/index.tsx` e em `public/sitemap.xml`.
+- [ ] Configurar as variáveis de ambiente na hospedagem: `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (navegador) e `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` (somente servidor). Nunca commitar o arquivo `.env`.
+- [ ] Confirmar no Supabase: tabelas e políticas RLS criadas, buckets `lesson-videos` e `study-covers`, e ao menos um usuário com papel `admin` na tabela `user_roles`.
+- [ ] Publicar ao menos uma série com aulas reais no Supabase (o catálogo vazio mostra "Novas séries em breve").
+- [ ] Preencher os contatos reais da escola (e-mail, WhatsApp, Instagram, YouTube) no rodapé de `src/routes/index.tsx` e nas páginas de Política de Privacidade e Termos de Uso.
+- [ ] Mergear o PR de PWA (ícones PNG 192/512 e `apple-touch-icon.png` precisam existir em `public/`) e rodar `npm run build` antes de mergear.
+- [ ] Testar no celular: login, assistir uma aula até o fim, anotação com minuto, PDF, certificado e instalação na tela inicial.
+
+> Publicação: este projeto é um app TanStack Start com servidor (Nitro, alvo Cloudflare por padrão). Publique pelo Lovable ou no Cloudflare Workers — não é um site estático, então um deploy estático simples (ex.: Netlify Drop) não serve.
