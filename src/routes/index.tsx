@@ -178,7 +178,7 @@ function Index() {
     .filter((item): item is { progress: NonNullable<typeof item.progress>; lesson: NonNullable<typeof item.lesson> } => Boolean(item.lesson));
   const continueWatching = resumableItems.filter(({ lesson }) => !podcastLessons.some((podcast) => podcast.id === lesson.id));
   const continueListening = resumableItems.filter(({ lesson }) => podcastLessons.some((podcast) => podcast.id === lesson.id));
-  const resumeLesson = resumableItems[0]?.lesson;
+  const resumeLesson = continueWatching[0]?.lesson;
 
   const normalizedSearch = searchText.trim().toLocaleLowerCase("pt-BR");
   const matchesSearch = (series: (typeof courseSeriesList)[number]) => {
