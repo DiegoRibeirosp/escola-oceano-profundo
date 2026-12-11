@@ -29,18 +29,17 @@ CREATE TABLE IF NOT EXISTS public.site_visits (
   visitor_id TEXT NOT NULL,
   user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   path TEXT NOT NULL DEFAULT '/',
+  event_type TEXT NOT NULL DEFAULT 'page_view' CHECK (event_type IN ('page_view', 'heartbeat')),
   visited_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   last_seen TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS site_visits_visited_at_idx ON public.site_visits (visited_at DESC);
 CREATE INDEX IF NOT EXISTS site_visits_last_seen_idx ON public.site_visits (last_seen DESC);
 ALTER TABLE public.site_visits ENABLE ROW LEVEL SECURITY;
-GRANT INSERT, UPDATE ON public.site_visits TO anon, authenticated;
+GRANT INSERT ON public.site_visits TO anon, authenticated;
 GRANT SELECT ON public.site_visits TO authenticated;
 GRANT ALL ON public.site_visits TO service_role;
 CREATE POLICY "Visitors can register site presence" ON public.site_visits
   FOR INSERT TO anon, authenticated WITH CHECK (user_id IS NULL OR user_id = auth.uid());
-CREATE POLICY "Visitors can update own presence" ON public.site_visits
-  FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (user_id IS NULL OR user_id = auth.uid());
 CREATE POLICY "Admins view site analytics" ON public.site_visits
   FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'admin'));
