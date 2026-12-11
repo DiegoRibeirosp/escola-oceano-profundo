@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { PortraitSeriesCard } from "@/components/PortraitSeriesCard";
 
 // ANTES DE PUBLICAR: troque SEU-DOMINIO-FINAL pelo domínio final do site.
-const PUBLIC_SITE_URL = "https://SEU-DOMINIO-FINAL";
+const PUBLIC_SITE_URL = "https://oceanoprofundodedeus.lovable.app";
 
 // Conteúdo institucional de exemplo: edite estas constantes para personalizar a página sem usar créditos do Lovable.
 const schoolProfile = {
