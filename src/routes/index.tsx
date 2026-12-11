@@ -11,7 +11,7 @@ import { isDrawingBibleSeries, isPodcastSeries, isSermonSeries, seriesAwardsCert
 import { Button } from "@/components/ui/button";
 import { PortraitSeriesCard } from "@/components/PortraitSeriesCard";
 
-// ANTES DE PUBLICAR: troque SEU-DOMINIO-FINAL pelo domínio final do site.
+// Domínio público oficial da Escola Oceano Profundo de Deus.
 const PUBLIC_SITE_URL = "https://oceanoprofundodedeus.lovable.app";
 
 // Conteúdo institucional de exemplo: edite estas constantes para personalizar a página sem usar créditos do Lovable.
