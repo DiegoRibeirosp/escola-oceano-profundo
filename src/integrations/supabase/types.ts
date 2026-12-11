@@ -23,12 +23,6 @@ export type Database = {
           { foreignKeyName: "lesson_comments_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }
         ]
       }
-      site_visits: {
-        Row: { id: string; visitor_id: string; user_id: string | null; path: string; event_type: string; visited_at: string; last_seen: string }
-        Insert: { id?: string; visitor_id: string; user_id?: string | null; path?: string; event_type?: string; visited_at?: string; last_seen?: string }
-        Update: { id?: string; visitor_id?: string; user_id?: string | null; path?: string; visited_at?: string; last_seen?: string }
-        Relationships: []
-      }
       lesson_notes: {
         Row: {
           content: string
