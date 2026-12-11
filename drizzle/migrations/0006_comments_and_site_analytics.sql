@@ -1,4 +1,4 @@
--- Study comments and lightweight site analytics
+-- Study comments and testimonials
 CREATE TABLE IF NOT EXISTS public.lesson_comments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   lesson_id UUID NOT NULL REFERENCES public.lessons(id) ON DELETE CASCADE,
@@ -37,23 +37,3 @@ CREATE POLICY "Admins update lesson comments" ON public.lesson_comments
   FOR UPDATE TO authenticated USING (public.has_role(auth.uid(), 'admin')) WITH CHECK (public.has_role(auth.uid(), 'admin'));
 CREATE POLICY "Admins delete lesson comments" ON public.lesson_comments
   FOR DELETE TO authenticated USING (public.has_role(auth.uid(), 'admin'));
-
-CREATE TABLE IF NOT EXISTS public.site_visits (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  visitor_id TEXT NOT NULL,
-  user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
-  path TEXT NOT NULL DEFAULT '/',
-  event_type TEXT NOT NULL DEFAULT 'page_view' CHECK (event_type IN ('page_view', 'heartbeat')),
-  visited_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  last_seen TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS site_visits_visited_at_idx ON public.site_visits (visited_at DESC);
-CREATE INDEX IF NOT EXISTS site_visits_last_seen_idx ON public.site_visits (last_seen DESC);
-ALTER TABLE public.site_visits ENABLE ROW LEVEL SECURITY;
-GRANT INSERT ON public.site_visits TO anon, authenticated;
-GRANT SELECT ON public.site_visits TO authenticated;
-GRANT ALL ON public.site_visits TO service_role;
-CREATE POLICY "Visitors can register site presence" ON public.site_visits
-  FOR INSERT TO anon, authenticated WITH CHECK (user_id IS NULL OR user_id = auth.uid());
-CREATE POLICY "Admins view site analytics" ON public.site_visits
-  FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'admin'));
