@@ -17,7 +17,6 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
   return (
@@ -139,37 +138,6 @@ function RootShell({ children }: { children: ReactNode }) {
       </body>
     </html>
   );
-}
-
-function SitePresenceTracker() {
-  const { user } = useAuth();
-  const routerState = useRouterState();
-  useEffect(() => {
-    let active = true;
-    let firstRecord = true;
-    let visitorId = "";
-    try {
-      visitorId = window.localStorage.getItem("ocean-visitor-id") || crypto.randomUUID();
-      window.localStorage.setItem("ocean-visitor-id", visitorId);
-    } catch {
-      visitorId = crypto.randomUUID();
-    }
-    const path = routerState.location.pathname;
-    const register = async () => {
-      if (!active) return;
-      const now = new Date().toISOString();
-      await supabase.from("site_visits").insert({
-        visitor_id: visitorId, user_id: user?.id ?? null, path,
-        event_type: firstRecord ? "page_view" : "heartbeat",
-        visited_at: now, last_seen: now,
-      });
-      firstRecord = false;
-    };
-    void register();
-    const timer = window.setInterval(() => void register(), 45000);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [routerState.location.pathname, user?.id]);
-  return null;
 }
 
 function RootComponent() {
