@@ -55,5 +55,5 @@ export const BIBLICAL_LEVELS: BiblicalLevel[] = [
 
 export function getBiblicalLevel(level: number): BiblicalLevel {
   const index = Math.min(Math.max(Math.floor(level) || 1, 1), BIBLICAL_LEVELS.length) - 1;
-  return BIBLICAL_LEVELS[index];
+  return BIBLICAL_LEVELS[index] ?? BIBLICAL_LEVELS[0]!;
 }
