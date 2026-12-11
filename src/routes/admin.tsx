@@ -65,7 +65,7 @@ function AdminPage() {
     queryKey: ["admin-analytics"], enabled: isAdmin, refetchInterval: 30000,
     queryFn: async () => {
       const [{ data: visits, error: visitsError }, { count: studentCount, error: studentsError }, { count: commentCount, error: commentsError }] = await Promise.all([
-        supabase.from("site_visits").select("visitor_id, visited_at, last_seen"),
+        supabase.from("site_visits").select("visitor_id, visited_at, last_seen, event_type"),
         supabase.from("profiles").select("id", { count: "exact", head: true }),
         supabase.from("lesson_comments").select("id", { count: "exact", head: true }).eq("is_hidden", false),
       ]);
@@ -76,9 +76,9 @@ function AdminPage() {
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const onlineSince = Date.now() - 120000;
       return {
-        totalVisits: rows.length,
-        uniqueVisitors: new Set(rows.map((row) => row.visitor_id)).size,
-        todayVisits: rows.filter((row) => new Date(row.visited_at).getTime() >= today.getTime()).length,
+        totalVisits: rows.filter((row) => row.event_type === "page_view").length,
+        uniqueVisitors: new Set(rows.filter((row) => row.event_type === "page_view").map((row) => row.visitor_id)).size,
+        todayVisits: rows.filter((row) => row.event_type === "page_view" && new Date(row.visited_at).getTime() >= today.getTime()).length,
         onlineNow: new Set(rows.filter((row) => new Date(row.last_seen).getTime() >= onlineSince).map((row) => row.visitor_id)).size,
         studentCount: studentCount ?? 0, commentCount: commentCount ?? 0,
       };
