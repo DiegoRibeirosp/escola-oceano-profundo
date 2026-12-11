@@ -61,6 +61,30 @@ function AdminPage() {
   const [activeAdminTab, setActiveAdminTab] = useState<"content" | "covers">("content");
   const [uploadingCoverId, setUploadingCoverId] = useState<string | null>(null);
 
+  const { data: analytics } = useQuery({
+    queryKey: ["admin-analytics"], enabled: isAdmin, refetchInterval: 30000,
+    queryFn: async () => {
+      const [{ data: visits, error: visitsError }, { count: studentCount, error: studentsError }, { count: commentCount, error: commentsError }] = await Promise.all([
+        supabase.from("site_visits").select("visitor_id, visited_at, last_seen"),
+        supabase.from("profiles").select("id", { count: "exact", head: true }),
+        supabase.from("lesson_comments").select("id", { count: "exact", head: true }).eq("is_hidden", false),
+      ]);
+      if (visitsError) throw visitsError;
+      if (studentsError) throw studentsError;
+      if (commentsError) throw commentsError;
+      const rows = visits ?? [];
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const onlineSince = Date.now() - 120000;
+      return {
+        totalVisits: rows.length,
+        uniqueVisitors: new Set(rows.map((row) => row.visitor_id)).size,
+        todayVisits: rows.filter((row) => new Date(row.visited_at).getTime() >= today.getTime()).length,
+        onlineNow: new Set(rows.filter((row) => new Date(row.last_seen).getTime() >= onlineSince).map((row) => row.visitor_id)).size,
+        studentCount: studentCount ?? 0, commentCount: commentCount ?? 0,
+      };
+    },
+  });
+
   const { data } = useQuery({
     queryKey: ["admin-catalog"],
     enabled: isAdmin,
@@ -437,6 +461,22 @@ function AdminPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6 pb-20">
+      <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="text-xl font-bold">Estatísticas do site</h2><p className="text-xs text-muted-foreground">Atualização automática a cada 30 segundos.</p></div>
+          <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-500">Somente administrador</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="rounded-xl bg-secondary/50 p-4"><p className="text-xs text-muted-foreground">Acessos registrados</p><p className="mt-1 text-2xl font-bold">{analytics?.totalVisits ?? "—"}</p></div>
+          <div className="rounded-xl bg-secondary/50 p-4"><p className="text-xs text-muted-foreground">Visitantes únicos</p><p className="mt-1 text-2xl font-bold">{analytics?.uniqueVisitors ?? "—"}</p></div>
+          <div className="rounded-xl bg-secondary/50 p-4"><p className="text-xs text-muted-foreground">Online agora</p><p className="mt-1 text-2xl font-bold text-emerald-500">{analytics?.onlineNow ?? "—"}</p></div>
+          <div className="rounded-xl bg-secondary/50 p-4"><p className="text-xs text-muted-foreground">Acessos hoje</p><p className="mt-1 text-2xl font-bold">{analytics?.todayVisits ?? "—"}</p></div>
+          <div className="rounded-xl bg-secondary/50 p-4"><p className="text-xs text-muted-foreground">Alunos cadastrados</p><p className="mt-1 text-2xl font-bold">{analytics?.studentCount ?? "—"}</p></div>
+          <div className="rounded-xl bg-secondary/50 p-4"><p className="text-xs text-muted-foreground">Comentários publicados</p><p className="mt-1 text-2xl font-bold">{analytics?.commentCount ?? "—"}</p></div>
+        </div>
+        <p className="text-xs text-muted-foreground">Online = visitante ativo nos últimos 2 minutos. Os registros começam após a implantação desta versão.</p>
+      </section>
+
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ocean-glow">Administração</p>
         <h1 className="mt-1 text-3xl font-bold">Gerenciar Séries e Aulas</h1>
