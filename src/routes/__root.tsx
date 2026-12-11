@@ -242,7 +242,7 @@ function AppExperience() {
     {isAppScreen && <nav className="mobile-bottom-nav md:hidden" aria-label="Navegação do app">
       <span className="mobile-nav-indicator" aria-hidden="true" />
       <Link to="/" className={pathname === "/" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={pathname === "/" ? "page" : undefined}><House /><span>Início</span></Link>
-      <a href="/#podcasts" className="mobile-nav-item"><Headphones /><span>Podcasts</span></a>
+      <Link to="/kids" className={pathname === "/kids" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={pathname === "/kids" ? "page" : undefined}><Sparkles /><span>Kids</span></Link>
       <Link to="/conquistas" className={pathname === "/conquistas" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={pathname === "/conquistas" ? "page" : undefined}><Award /><span>Conquistas</span></Link>
       <Link to="/perfil" className={pathname === "/perfil" ? "mobile-nav-item active" : "mobile-nav-item"} aria-current={pathname === "/perfil" ? "page" : undefined}><CircleUserRound /><span>Perfil</span></Link>
     </nav>}

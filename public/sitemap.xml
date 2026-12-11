@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ANTES DE PUBLICAR: troque SEU-DOMINIO-FINAL pelo domínio final do site em todas as URLs abaixo. -->
+<!-- URLs públicas oficiais da Escola Oceano Profundo de Deus. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://SEU-DOMINIO-FINAL/</loc>
+    <loc>https://oceanoprofundodedeus.lovable.app/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://SEU-DOMINIO-FINAL/politica-de-privacidade</loc>
+    <loc>https://oceanoprofundodedeus.lovable.app/politica-de-privacidade</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://SEU-DOMINIO-FINAL/termos-de-uso</loc>
+    <loc>https://oceanoprofundodedeus.lovable.app/termos-de-uso</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
