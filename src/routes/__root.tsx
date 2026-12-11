@@ -17,6 +17,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
   return (
@@ -138,6 +139,40 @@ function RootShell({ children }: { children: ReactNode }) {
       </body>
     </html>
   );
+}
+
+function SitePresenceTracker() {
+  const { user } = useAuth();
+  const routerState = useRouterState();
+  useEffect(() => {
+    let active = true;
+    let visitId: string | null = null;
+    let visitorId = "";
+    try {
+      visitorId = window.localStorage.getItem("ocean-visitor-id") || crypto.randomUUID();
+      window.localStorage.setItem("ocean-visitor-id", visitorId);
+    } catch {
+      visitorId = crypto.randomUUID();
+    }
+    const path = routerState.location.pathname;
+    const register = async () => {
+      if (!active) return;
+      if (!visitId) {
+        const { data } = await supabase.from("site_visits").insert({
+          visitor_id: visitorId, user_id: user?.id ?? null, path, visited_at: new Date().toISOString(), last_seen: new Date().toISOString(),
+        }).select("id").single();
+        if (data) visitId = data.id;
+      } else {
+        await supabase.from("site_visits").update({
+          user_id: user?.id ?? null, path, last_seen: new Date().toISOString(),
+        }).eq("id", visitId);
+      }
+    };
+    void register();
+    const timer = window.setInterval(() => void register(), 45000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [routerState.location.pathname, user?.id]);
+  return null;
 }
 
 function RootComponent() {
