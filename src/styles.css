@@ -362,3 +362,79 @@
 @media (prefers-reduced-motion: reduce) {
   .ocean-global-bubbles i { animation: none !important; opacity: 0 !important; }
 }
+
+
+/* Mobile-first polish for iOS Safari and Android browsers. */
+html {
+  min-height: 100%;
+  scroll-padding-top: 5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+@supports (padding: max(0px)) {
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
+@media (max-width: 767px) {
+  .ocean-app-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .mobile-bottom-nav {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .mobile-nav-item {
+    min-height: 52px;
+    font-size: 11px;
+  }
+
+  .mobile-nav-item svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  /* Keep the visual identity without running several large animations
+     continuously on smaller phones. */
+  .ocean-global-bg::before,
+  .ocean-global-bg::after {
+    animation-duration: 60s;
+  }
+
+  .ocean-global-bubbles i {
+    animation-duration: 32s;
+    opacity: 0.55;
+  }
+
+  .catalog-scroller {
+    scroll-padding-inline: 1rem;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .ocean-card-hover:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .ocean-card-hover:active {
+    transform: scale(0.985);
+  }
+}
