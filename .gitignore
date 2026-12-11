@@ -31,5 +31,3 @@ dist-ssr
 *.sln
 *.sw?
 
-# Secrets — nunca commitar chaves ou URLs com credenciais
-.env*
