@@ -196,6 +196,20 @@ function LessonPage() {
     } finally { setSendingComment(false); }
   }
 
+  async function handleToggleCommentVisibility(commentId: string, hidden: boolean) {
+    const { error } = await supabase.from("lesson_comments").update({ is_hidden: hidden, updated_at: new Date().toISOString() }).eq("id", commentId);
+    if (error) { toast.error("Não foi possível atualizar a visibilidade."); return; }
+    toast.success(hidden ? "Comentário ocultado." : "Comentário publicado novamente.");
+    await queryClient.invalidateQueries({ queryKey: ["lesson-comments", lessonId] });
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    const { error } = await supabase.from("lesson_comments").delete().eq("id", commentId);
+    if (error) { toast.error("Não foi possível excluir o comentário."); return; }
+    toast.success("Comentário excluído.");
+    await queryClient.invalidateQueries({ queryKey: ["lesson-comments", lessonId] });
+  }
+
   async function handleAdminReply(commentId: string) {
     if (!user) return;
     const reply = (replyDrafts[commentId] ?? "").trim();
@@ -806,7 +820,11 @@ function LessonPage() {
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{comment.content}</p>
                 {comment.admin_reply && <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3"><p className="text-xs font-semibold text-ocean-glow">Resposta da administração</p><p className="mt-1 whitespace-pre-wrap text-sm">{comment.admin_reply}</p></div>}
-                {isAdmin && <div className="mt-3 space-y-2"><Textarea rows={2} value={replyDrafts[comment.id] ?? comment.admin_reply ?? ""} onChange={(event) => setReplyDrafts((current) => ({ ...current, [comment.id]: event.target.value }))} placeholder="Responder como administrador..." /><Button size="sm" variant="outline" onClick={() => void handleAdminReply(comment.id)}>Salvar resposta</Button></div>}
+                {isAdmin && <div className="mt-3 space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" onClick={() => void handleToggleCommentVisibility(comment.id, !comment.is_hidden)}>{comment.is_hidden ? "Publicar comentário" : "Ocultar comentário"}</Button>
+                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void handleDeleteComment(comment.id)}>Excluir</Button>
+                  </div><Textarea rows={2} value={replyDrafts[comment.id] ?? comment.admin_reply ?? ""} onChange={(event) => setReplyDrafts((current) => ({ ...current, [comment.id]: event.target.value }))} placeholder="Responder como administrador..." /><Button size="sm" variant="outline" onClick={() => void handleAdminReply(comment.id)}>Salvar resposta</Button></div>}
               </article>
             ))}
           </div>
