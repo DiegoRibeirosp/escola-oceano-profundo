@@ -15,9 +15,9 @@ export type Database = {
   public: {
     Tables: {
       lesson_comments: {
-        Row: { id: string; lesson_id: string; user_id: string; kind: string; content: string; admin_reply: string | null; is_hidden: boolean; created_at: string; updated_at: string }
-        Insert: { id?: string; lesson_id: string; user_id: string; kind: string; content: string; admin_reply?: string | null; is_hidden?: boolean; created_at?: string; updated_at?: string }
-        Update: { id?: string; lesson_id?: string; user_id?: string; kind?: string; content?: string; admin_reply?: string | null; is_hidden?: boolean; created_at?: string; updated_at?: string }
+        Row: { id: string; lesson_id: string; user_id: string; author_name: string; kind: string; content: string; admin_reply: string | null; is_hidden: boolean; created_at: string; updated_at: string }
+        Insert: { id?: string; lesson_id: string; user_id: string; author_name?: string; kind: string; content: string; admin_reply?: string | null; is_hidden?: boolean; created_at?: string; updated_at?: string }
+        Update: { id?: string; lesson_id?: string; user_id?: string; author_name?: string; kind?: string; content?: string; admin_reply?: string | null; is_hidden?: boolean; created_at?: string; updated_at?: string }
         Relationships: [
           { foreignKeyName: "lesson_comments_lesson_id_fkey"; columns: ["lesson_id"]; isOneToOne: false; referencedRelation: "lessons"; referencedColumns: ["id"] },
           { foreignKeyName: "lesson_comments_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] }
