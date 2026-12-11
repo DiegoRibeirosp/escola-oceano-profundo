@@ -10,7 +10,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Waves, Award, ShieldCheck, LogOut, Flame, Sparkles, User, Headphones, BookOpen, Video, Menu, X, House, CircleUserRound, Download, Check, Bookmark } from "lucide-react";
+import { Waves, Award, ShieldCheck, LogOut, Flame, Sparkles, User, Headphones, BookOpen, Video, Menu, X, House, CircleUserRound, Download, Check, Bookmark, History } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -286,6 +286,7 @@ function TopNav() {
           <a href="/#pregacoes" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"><BookOpen className="h-4 w-4" /><span>Pregações</span></a>
           <Link to="/conquistas" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"><Award className="h-4 w-4" /><span>Conquistas</span></Link>
           <Link to="/minha-lista" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"><Bookmark className="h-4 w-4" /><span>Minha Lista</span></Link>
+          <Link to="/historico" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"><History className="h-4 w-4" /><span>Histórico</span></Link>
           {isAdmin && <Link to="/admin" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground [&.active]:bg-primary/15 [&.active]:text-ocean-glow"><ShieldCheck className="h-4 w-4" /><span>Admin</span></Link>}
         </nav>
 
@@ -322,6 +323,7 @@ function TopNav() {
           <a href="/#pregacoes" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><BookOpen className="h-4 w-4 text-gold-reward" />Pregações</a>
           <Link to="/conquistas" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Award className="h-4 w-4 text-gold-reward" />Conquistas</Link>
           <Link to="/minha-lista" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><Bookmark className="h-4 w-4 text-ocean-glow" />Minha Lista</Link>
+          <Link to="/historico" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><History className="h-4 w-4 text-ocean-glow" />Histórico de Estudos</Link>
           {isAdmin && <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-secondary"><ShieldCheck className="h-4 w-4 text-ocean-glow" />Administração</Link>}
           {user && profile && <div className="flex items-center justify-between border-t border-border/60 px-3 pt-3 text-xs text-muted-foreground"><span className="truncate">{profile.full_name || user.email}</span><span className="flex shrink-0 items-center gap-2 text-ocean-glow"><span>{profile.total_xp} XP</span><span className="h-1.5 w-12 overflow-hidden rounded-full bg-ocean-deep/80"><span className="xp-progress-fill block h-full rounded-full bg-gradient-to-r from-ocean-glow to-gold-reward" style={{ "--progress": String((profile.total_xp % 100) / 100) } as React.CSSProperties} /></span></span></div>}
           {user ? <Button variant="ghost" onClick={() => { setMobileMenuOpen(false); void signOut(); }} className="mt-1 min-h-11 w-full justify-start gap-3 px-3 text-muted-foreground"><LogOut className="h-4 w-4" />Sair</Button> : <Button asChild className="mt-2 min-h-11 w-full"><Link to="/auth" search={{ mode: undefined }} onClick={() => setMobileMenuOpen(false)}>Entrar na sua conta</Link></Button>}
