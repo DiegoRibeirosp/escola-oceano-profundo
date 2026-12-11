@@ -56,7 +56,7 @@ export function traduzirErroAuth(err: unknown): string {
 export function validarEmail(email: string): string | null {
   const value = email.trim();
   if (!value) return "Digite seu e-mail.";
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(value)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
     return "Confira se o e-mail foi digitado corretamente.";
   }
   return null;
@@ -76,7 +76,7 @@ export function validarSenhaForte(senha: string): string | null {
   if (SENHAS_FRACAS.has(normalizada)) {
     return "Escolha uma senha mais forte (evite 123456 ou sequências fáceis).";
   }
-  if (/^(.)\\1+$/.test(senha) || /^(012|123|234|345|456|567|678|789|987|876|765|654|543|432|321|210)+$/.test(senha)) {
+  if (/^(.)\1+$/.test(senha) || /^(012|123|234|345|456|567|678|789|987|876|765|654|543|432|321|210)+$/.test(senha)) {
     return "Escolha uma senha mais forte (evite 123456 ou sequências fáceis).";
   }
   return null;
