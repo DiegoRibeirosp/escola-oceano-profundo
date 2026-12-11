@@ -24,8 +24,8 @@ export type Database = {
         ]
       }
       site_visits: {
-        Row: { id: string; visitor_id: string; user_id: string | null; path: string; visited_at: string; last_seen: string }
-        Insert: { id?: string; visitor_id: string; user_id?: string | null; path?: string; visited_at?: string; last_seen?: string }
+        Row: { id: string; visitor_id: string; user_id: string | null; path: string; event_type: string; visited_at: string; last_seen: string }
+        Insert: { id?: string; visitor_id: string; user_id?: string | null; path?: string; event_type?: string; visited_at?: string; last_seen?: string }
         Update: { id?: string; visitor_id?: string; user_id?: string | null; path?: string; visited_at?: string; last_seen?: string }
         Relationships: []
       }
