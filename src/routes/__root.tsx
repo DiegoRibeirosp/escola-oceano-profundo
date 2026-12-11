@@ -146,7 +146,7 @@ function SitePresenceTracker() {
   const routerState = useRouterState();
   useEffect(() => {
     let active = true;
-    let visitId: string | null = null;
+    let firstRecord = true;
     let visitorId = "";
     try {
       visitorId = window.localStorage.getItem("ocean-visitor-id") || crypto.randomUUID();
@@ -157,16 +157,13 @@ function SitePresenceTracker() {
     const path = routerState.location.pathname;
     const register = async () => {
       if (!active) return;
-      if (!visitId) {
-        const { data } = await supabase.from("site_visits").insert({
-          visitor_id: visitorId, user_id: user?.id ?? null, path, visited_at: new Date().toISOString(), last_seen: new Date().toISOString(),
-        }).select("id").single();
-        if (data) visitId = data.id;
-      } else {
-        await supabase.from("site_visits").update({
-          user_id: user?.id ?? null, path, last_seen: new Date().toISOString(),
-        }).eq("id", visitId);
-      }
+      const now = new Date().toISOString();
+      await supabase.from("site_visits").insert({
+        visitor_id: visitorId, user_id: user?.id ?? null, path,
+        event_type: firstRecord ? "page_view" : "heartbeat",
+        visited_at: now, last_seen: now,
+      });
+      firstRecord = false;
     };
     void register();
     const timer = window.setInterval(() => void register(), 45000);
