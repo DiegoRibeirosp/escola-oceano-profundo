@@ -54,12 +54,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (!active) return;
-      setUser(data.user ?? null);
-      await loadUserMeta(data.user ?? null);
+    const finish = () => {
       if (active) setLoading(false);
-    });
+    };
+    // Segurança: se a verificação demorar, libera a tela depois de 6 segundos.
+    const timer = window.setTimeout(finish, 6000);
+
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getUser();
+        if (!active) return;
+        setUser(data.user ?? null);
+        await loadUserMeta(data.user ?? null);
+      } catch (error) {
+        console.error("Falha ao verificar acesso", error);
+      } finally {
+        window.clearTimeout(timer);
+        finish();
+      }
+    })();
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
@@ -74,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      window.clearTimeout(timer);
       sub.subscription.unsubscribe();
     };
   }, [loadUserMeta, queryClient, router]);
