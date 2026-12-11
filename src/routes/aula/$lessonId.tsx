@@ -14,6 +14,8 @@ import {
   Sparkles,
   Trash2,
   Trophy,
+  MessageCircle,
+  Send,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -105,6 +107,10 @@ function LessonPage() {
   const [noteCategory, setNoteCategory] = useState<StudyNoteCategory>("Ponto principal");
   const [savingNote, setSavingNote] = useState(false);
   const [noteSaved, setNoteSaved] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [commentKind, setCommentKind] = useState<"depoimento" | "duvida">("depoimento");
+  const [sendingComment, setSendingComment] = useState(false);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [studySummary, setStudySummary] = useState<ReturnType<typeof buildStudySummary> | null>(null);
   const [chatDomain, setChatDomain] = useState("");
   const [rewardBanner, setRewardBanner] = useState<string | null>(null);
@@ -157,6 +163,48 @@ function LessonPage() {
       return data ?? [];
     },
   });
+
+  const { data: comments = [] } = useQuery({
+    queryKey: ["lesson-comments", lessonId],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("lesson_comments")
+        .select("*, profiles(full_name)")
+        .eq("lesson_id", lessonId)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  async function handleAddComment(event: React.FormEvent) {
+    event.preventDefault();
+    if (!user) { toast.error("Entre na sua conta para participar."); return; }
+    if (commentText.trim().length < 3) { toast.error("Escreva pelo menos 3 caracteres."); return; }
+    setSendingComment(true);
+    try {
+      const { error } = await supabase.from("lesson_comments").insert({
+        lesson_id: lessonId, user_id: user.id, kind: commentKind, content: commentText.trim(),
+      });
+      if (error) throw error;
+      setCommentText("");
+      toast.success("Sua participação foi publicada.");
+      await queryClient.invalidateQueries({ queryKey: ["lesson-comments", lessonId] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível publicar.");
+    } finally { setSendingComment(false); }
+  }
+
+  async function handleAdminReply(commentId: string) {
+    if (!user) return;
+    const reply = (replyDrafts[commentId] ?? "").trim();
+    if (!reply) return;
+    const { error } = await supabase.from("lesson_comments").update({ admin_reply: reply, updated_at: new Date().toISOString() }).eq("id", commentId);
+    if (error) { toast.error("Não foi possível responder."); return; }
+    toast.success("Resposta publicada.");
+    await queryClient.invalidateQueries({ queryKey: ["lesson-comments", lessonId] });
+  }
 
   useEffect(() => {
     setRewardBanner(null);
@@ -733,6 +781,36 @@ function LessonPage() {
             )}
           </div>
         </aside>
+
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:col-span-2">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-bold"><MessageCircle className="h-5 w-5 text-ocean-glow" />Comentários, depoimentos e dúvidas</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Compartilhe o que aprendeu ou envie uma pergunta sobre este estudo.</p>
+          </div>
+          {user ? (
+            <form onSubmit={handleAddComment} className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setCommentKind("depoimento")} className={commentKind === "depoimento" ? "rounded-full bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground" : "rounded-full bg-secondary px-3 py-2 text-xs text-muted-foreground"}>Depoimento</button>
+                <button type="button" onClick={() => setCommentKind("duvida")} className={commentKind === "duvida" ? "rounded-full bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground" : "rounded-full bg-secondary px-3 py-2 text-xs text-muted-foreground"}>Dúvida</button>
+              </div>
+              <Textarea value={commentText} onChange={(event) => setCommentText(event.target.value)} rows={3} maxLength={2000} placeholder={commentKind === "duvida" ? "Qual é a sua dúvida sobre este estudo?" : "Conte o que Deus falou com você por meio deste estudo..."} />
+              <Button type="submit" disabled={sendingComment || commentText.trim().length < 3} className="gap-2"><Send className="h-4 w-4" />{sendingComment ? "Publicando..." : "Publicar participação"}</Button>
+            </form>
+          ) : <p className="rounded-xl bg-secondary/50 p-4 text-sm text-muted-foreground">Entre na sua conta para deixar um depoimento ou dúvida.</p>}
+          <div className="space-y-3">
+            {comments.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há participações neste estudo.</p> : comments.map((comment) => (
+              <article key={comment.id} className="rounded-xl border border-border/80 bg-background p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">{comment.profiles?.full_name || "Aluno"}</p>
+                  <span className="rounded-full bg-secondary px-2.5 py-1 text-[10px] font-semibold uppercase text-ocean-glow">{comment.kind === "duvida" ? "Dúvida" : "Depoimento"}</span>
+                </div>
+                <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{comment.content}</p>
+                {comment.admin_reply && <div className="mt-3 rounded-lg border border-primary/20 bg-primary/5 p-3"><p className="text-xs font-semibold text-ocean-glow">Resposta da administração</p><p className="mt-1 whitespace-pre-wrap text-sm">{comment.admin_reply}</p></div>}
+                {isAdmin && <div className="mt-3 space-y-2"><Textarea rows={2} value={replyDrafts[comment.id] ?? comment.admin_reply ?? ""} onChange={(event) => setReplyDrafts((current) => ({ ...current, [comment.id]: event.target.value }))} placeholder="Responder como administrador..." /><Button size="sm" variant="outline" onClick={() => void handleAdminReply(comment.id)}>Salvar resposta</Button></div>}
+              </article>
+            ))}
+          </div>
+        </section>
 
         {/* Episodes in same series */}
           <div className="space-y-3 lg:col-span-2 lg:col-start-1">
