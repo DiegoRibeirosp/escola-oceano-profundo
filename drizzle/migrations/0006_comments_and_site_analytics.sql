@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS public.lesson_comments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   lesson_id UUID NOT NULL REFERENCES public.lessons(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  author_name TEXT NOT NULL DEFAULT 'Aluno',
   kind TEXT NOT NULL CHECK (kind IN ('depoimento', 'duvida')),
   content TEXT NOT NULL CHECK (char_length(trim(content)) BETWEEN 3 AND 2000),
   admin_reply TEXT,
@@ -10,6 +11,19 @@ CREATE TABLE IF NOT EXISTS public.lesson_comments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE OR REPLACE FUNCTION public.set_lesson_comment_author()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+BEGIN
+  SELECT COALESCE(NULLIF(trim(full_name), ''), 'Aluno') INTO NEW.author_name
+  FROM public.profiles WHERE id = NEW.user_id;
+  RETURN NEW;
+END;
+$;
+CREATE TRIGGER lesson_comment_set_author
+  BEFORE INSERT ON public.lesson_comments
+  FOR EACH ROW EXECUTE FUNCTION public.set_lesson_comment_author();
+
 CREATE INDEX IF NOT EXISTS lesson_comments_lesson_created_idx ON public.lesson_comments (lesson_id, created_at DESC);
 ALTER TABLE public.lesson_comments ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT ON public.lesson_comments TO authenticated;
