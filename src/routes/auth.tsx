@@ -114,6 +114,14 @@ function AuthPage() {
         setConfirmMessage("Enviamos um link de redefinição de senha para o seu e-mail. Confira também a pasta de spam.");
       }
     } catch (err) {
+      const detail = err && typeof err === "object" ? err as { name?: unknown; message?: unknown; code?: unknown; status?: unknown } : {};
+      // Registra somente metadados do erro; nunca registrar senha ou dados do formulário.
+      console.error("[auth] Falha na autenticação/cadastro", {
+        name: detail.name,
+        message: detail.message ?? (err instanceof Error ? err.message : String(err ?? "")),
+        code: detail.code,
+        status: detail.status,
+      });
       toast.error(traduzirErroAuth(err));
     } finally {
       setSubmitting(false);
