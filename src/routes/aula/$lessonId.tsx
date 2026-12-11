@@ -6,6 +6,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   ArrowLeft,
+  Bookmark,
+  BookmarkCheck,
   BookOpen,
   CheckCircle2,
   Clock,
@@ -116,6 +118,15 @@ function LessonPage() {
   const [rewardBanner, setRewardBanner] = useState<string | null>(null);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [nextCountdown, setNextCountdown] = useState<number | null>(null);
+  const savedLessonIds = (user?.user_metadata?.saved_lesson_ids as string[] | undefined) ?? [];
+  const isSaved = savedLessonIds.includes(lessonId);
+  async function toggleSavedLesson() {
+    if (!user) { toast.error("Entre na sua conta para salvar conteúdos."); return; }
+    const nextIds = isSaved ? savedLessonIds.filter((id) => id !== lessonId) : [...savedLessonIds, lessonId];
+    const { error } = await supabase.auth.updateUser({ data: { saved_lesson_ids: nextIds } });
+    if (error) { toast.error("Não foi possível atualizar sua lista."); return; }
+    toast.success(isSaved ? "Removido da Minha Lista." : "Adicionado à Minha Lista.");
+  }
   const navigateToLesson = useNavigate();
 
   useEffect(() => {
@@ -513,6 +524,10 @@ function LessonPage() {
         <ArrowLeft className="h-4 w-4" />
         Voltar para {series?.title || "o catálogo"}
       </Link>
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        {user && <Button type="button" variant="outline" size="sm" onClick={toggleSavedLesson} className="gap-2">{isSaved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}{isSaved ? "Salvo na Minha Lista" : "Salvar na Minha Lista"}</Button>}
+        <Button asChild type="button" variant="ghost" size="sm"><Link to="/minha-lista">Minha Lista</Link></Button>
+      </div>
 
       {rewardBanner && (
         <div className={rewardBanner.includes("Medalha") ? "medal-celebration relative mb-5 flex items-center gap-3 overflow-hidden rounded-2xl border border-gold-reward/50 bg-gold-reward/15 p-4 text-gold-reward reward-pop" : "relative mb-5 flex items-center gap-3 overflow-hidden rounded-2xl border border-gold-reward/50 bg-gold-reward/15 p-4 text-gold-reward reward-pop"}>
