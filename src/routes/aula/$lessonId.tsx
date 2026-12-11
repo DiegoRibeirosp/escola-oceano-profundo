@@ -170,7 +170,7 @@ function LessonPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("lesson_comments")
-        .select("*, profiles(full_name)")
+        .select("*")
         .eq("lesson_id", lessonId)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -815,7 +815,7 @@ function LessonPage() {
             {comments.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há participações neste estudo.</p> : comments.map((comment) => (
               <article key={comment.id} className="rounded-xl border border-border/80 bg-background p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-semibold">{comment.profiles?.full_name || "Aluno"}</p>
+                  <p className="text-sm font-semibold">{comment.author_name || "Aluno"}</p>
                   <span className="rounded-full bg-secondary px-2.5 py-1 text-[10px] font-semibold uppercase text-ocean-glow">{comment.kind === "duvida" ? "Dúvida" : "Depoimento"}</span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{comment.content}</p>
